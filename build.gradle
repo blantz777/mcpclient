@@ -1,0 +1,110 @@
+plugins {
+    id 'java-library'
+    id 'jacoco'
+    id 'maven-publish'
+}
+
+group = 'com.lantz'
+version = '1.0.0'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+    withSourcesJar()
+    withJavadocJar()
+}
+
+repositories {
+    mavenCentral()
+}
+
+ext {
+    springVersion      = '6.2.8'
+    springBootVersion  = '3.5.3'
+    jacksonVersion     = '2.18.3'
+    slf4jVersion       = '2.0.16'
+    jakartaVersion     = '2.1.1'
+    langchain4jVersion = '1.0.0-beta1'
+    junitVersion       = '5.11.4'
+    mockitoVersion     = '5.14.2'
+}
+
+dependencies {
+    // Spring (provided by consuming Spring Boot app at runtime)
+    compileOnly "org.springframework:spring-context:${springVersion}"
+    compileOnly "org.springframework:spring-core:${springVersion}"
+    compileOnly "org.springframework.boot:spring-boot-autoconfigure:${springBootVersion}"
+    compileOnly "org.slf4j:slf4j-api:${slf4jVersion}"
+    compileOnly "jakarta.annotation:jakarta.annotation-api:${jakartaVersion}"
+
+    // Jackson is part of the public API (ArrayNode/JsonNode appear in method signatures)
+    api "com.fasterxml.jackson.core:jackson-databind:${jacksonVersion}"
+
+    // LangChain4j MCP client — core of this library
+    api "dev.langchain4j:langchain4j-mcp:${langchain4jVersion}"
+
+    // ── Test ──────────────────────────────────────────────────────────────────
+    testImplementation "org.springframework.boot:spring-boot-starter-test:${springBootVersion}"
+    testImplementation "org.mockito:mockito-core:${mockitoVersion}"
+    testRuntimeOnly    "org.junit.platform:junit-platform-launcher:1.11.4"
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+    finalizedBy jacocoTestReport
+}
+
+jacocoTestReport {
+    dependsOn test
+    reports {
+        xml.required  = true
+        html.required = true
+    }
+}
+
+jacocoTestCoverageVerification {
+    violationRules {
+        rule {
+            limit {
+                minimum = 0.95
+            }
+        }
+    }
+}
+
+check.dependsOn jacocoTestCoverageVerification
+
+// ── Javadoc expansion ─────────────────────────────────────────────────────────
+tasks.register('expandJavadoc', Copy) {
+    dependsOn tasks.named('javadocJar')
+    doFirst { delete layout.projectDirectory.dir('javadoc') }
+    from zipTree(tasks.named('javadocJar').get().archiveFile)
+    into layout.projectDirectory.dir('javadoc')
+}
+
+tasks.named('javadocJar') { finalizedBy expandJavadoc }
+
+clean.doLast { delete layout.projectDirectory.dir('javadoc') }
+
+// ── Publishing ────────────────────────────────────────────────────────────────
+publishing {
+    publications {
+        maven(MavenPublication) {
+            groupId    = 'com.lantz'
+            artifactId = 'mcpclient'
+            from components.java
+
+            pom {
+                name        = 'MCP Client Library'
+                description = 'Reusable Spring Boot library for connecting to external MCP servers ' +
+                              'via stdio or HTTP transports and exposing their tools as ToolDefinition instances'
+            }
+        }
+    }
+    repositories {
+        mavenLocal()
+    }
+}

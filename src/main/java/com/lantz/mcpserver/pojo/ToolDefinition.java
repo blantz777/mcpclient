@@ -39,6 +39,7 @@ public final class ToolDefinition {
   private final List<ToolParameter> parameters;
   private final Predicate<String> matcher;
   private final ToolExecutor executor;
+  private final boolean needsNarration;
 
   /**
    * Creates a fully configured tool definition.
@@ -51,18 +52,22 @@ public final class ToolDefinition {
    * @param matcher predicate that returns {@code true} when a natural-language prompt warrants
    *     calling this tool
    * @param executor implementation that performs the tool's work; must not be {@code null}
+   * @param needsNarration {@code true} if the tool result should be narrated by an LLM before being
+   *     returned to the client; {@code false} to pass the result through verbatim
    */
   public ToolDefinition(
       final String name,
       final String description,
       final List<ToolParameter> parameters,
       final Predicate<String> matcher,
-      final ToolExecutor executor) {
+      final ToolExecutor executor,
+      final boolean needsNarration) {
     this.name = Objects.requireNonNull(name, "name");
     this.description = Objects.requireNonNull(description, "description");
     this.parameters = List.copyOf(parameters);
     this.matcher = Objects.requireNonNull(matcher, "matcher");
     this.executor = Objects.requireNonNull(executor, "executor");
+    this.needsNarration = needsNarration;
   }
 
   // ── Accessors ─────────────────────────────────────────────────────────────
@@ -92,6 +97,16 @@ public final class ToolDefinition {
    */
   public List<ToolParameter> parameters() {
     return parameters;
+  }
+
+  /**
+   * Returns {@code true} if the tool result should be narrated by an LLM before being returned to
+   * the client. Returns {@code false} if the result should be passed through verbatim.
+   *
+   * @return whether narration is needed
+   */
+  public boolean needsNarration() {
+    return needsNarration;
   }
 
   // ── Runtime ───────────────────────────────────────────────────────────────
@@ -137,6 +152,16 @@ public final class ToolDefinition {
       final List<ToolParameter> parameters,
       final Predicate<String> matcher,
       final ToolExecutor executor) {
-    return new ToolDefinition(name, description, parameters, matcher, executor);
+    return new ToolDefinition(name, description, parameters, matcher, executor, false);
+  }
+
+  public static ToolDefinition of(
+      final String name,
+      final String description,
+      final List<ToolParameter> parameters,
+      final Predicate<String> matcher,
+      final ToolExecutor executor,
+      final boolean needsNarration) {
+    return new ToolDefinition(name, description, parameters, matcher, executor, needsNarration);
   }
 }

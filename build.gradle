@@ -2,7 +2,42 @@ plugins {
     id 'java-library'
     id 'jacoco'
     id 'maven-publish'
+    id 'pmd'
+    id 'com.diffplug.spotless'     version '8.6.0'
+    id 'org.owasp.dependencycheck' version '12.1.3'
 }
+
+// Run with: ./gradlew dependencyCheckAnalyze
+// Not wired into 'check' or 'build' — opt-in only.
+dependencyCheck {
+    autoUpdate      = true
+    nvd.apiKey = project.findProperty('nvd.api.key') ?: ''
+    failBuildOnCVSS = 7
+    outputDirectory = 'build/reports/dependency-check'
+    formats         = ['HTML', 'JSON']
+}
+
+// ── Spotless code formatting ──────────────────────────────────────────────────
+// Auto-formats main and test sources before every compileJava.
+spotless {
+    java {
+        removeUnusedImports()
+        googleJavaFormat()
+    }
+}
+tasks.named('compileJava') { dependsOn 'spotlessApply' }
+
+// ── PMD static analysis ───────────────────────────────────────────────────────
+// Runs on main sources as part of every build (wired into 'check' → 'build').
+// Runs after tests so it appears at the end of the build output.
+pmd {
+    toolVersion   = '7.3.0'
+    consoleOutput = true
+    ruleSets      = []                             // must be cleared when using ruleSetFiles
+    ruleSetFiles  = files('pmd-ruleset.xml')       // GuardLogStatement excluded — SLF4J {} handles lazy eval
+}
+tasks.named('pmdTest') { enabled = false }
+tasks.named('pmdMain') { mustRunAfter test }
 
 group = 'com.lantz'
 version = '1.0.0'

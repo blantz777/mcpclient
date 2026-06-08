@@ -66,12 +66,20 @@ McpClientAutoConfiguration
 ExternalMcpRegistry (@PostConstruct init)
     │  resourceResolver.getResources("classpath:/mcp/*.jar")
     │  McpClientSupport.extractJar(classpathPath) → temp file
-    └── createStdioClient(name, cmd, timeout, version)   ← protected; override in tests
-            │
-            └── McpClientSupport.forStdio(...)
-                    │  StdioMcpTransport + DefaultMcpClient (LangChain4j)
-                    │  initialize handshake → isAvailable()
-                    └── buildToolDefinitions() → List<ToolDefinition>
+    ├── createStdioClient(name, cmd, timeout, version)   ← protected; override in tests
+    │       │
+    │       └── McpClientSupport.forStdio(...)
+    │               │  StdioMcpTransport + DefaultMcpClient (LangChain4j)
+    │               │  initialize handshake → isAvailable()
+    │               └── buildToolDefinitions() → List<ToolDefinition>
+    │
+    └── createHttpClient(name, url, timeout)   [if mcp.http.server.enabled=true]
+              │    ← protected; override in tests
+              └── McpClientSupport.forHttp(...)
+                      │  StreamableHttpMcpClient (custom HTTP/1.1 JSON-RPC impl)
+                      │  POST /mcp initialize → Mcp-Session-Id header
+                      │  POST /mcp tools/list → ToolSpecification list
+                      └── buildToolDefinitions() → List<ToolDefinition>
 
 ToolDefinition (per tool)
     name()          → MCP tool identifier
@@ -102,8 +110,12 @@ suffix: `weather-server-1.0.0.jar` → `weather-server`.
 
 | Property | Default | Description |
 |---|---|---|
-| `mcp.external.tool-timeout-seconds` | `90` | Per-tool-call timeout |
+| `mcp.external.tool-timeout-seconds` | `90` | Per-tool-call timeout for all transports |
 | `mcp.server.version` | `1.0.0` | Version string sent during `initialize` handshake |
+| `mcp.http.server.enabled` | `false` | Set to `true` to connect to an HTTP MCP server |
+| `mcp.http.server.name` | `http-mcp-server` | Display name for log messages |
+| `mcp.http.server.url` | _(required when enabled)_ | Base URL, e.g. `http://host:8080`; `/mcp` is appended |
+| `mcp.http.server.timeout-seconds` | _(inherits tool-timeout-seconds)_ | Per-tool-call timeout override |
 
 ## Testing approach
 

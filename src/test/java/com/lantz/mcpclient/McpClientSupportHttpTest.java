@@ -1,0 +1,416 @@
+package com.lantz.mcpclient;
+
+import static org.assertj.core.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertAll;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.lantz.mcpserver.pojo.ToolDefinition;
+import com.sun.net.httpserver.HttpServer;
+import java.net.InetSocketAddress;
+import java.time.Duration;
+import java.util.List;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Live HTTP-server tests for {@link McpClientSupport#forHttp}.
+ *
+ * <p>Uses static @BeforeAll/@AfterAll (standard JUnit 5 PER_METHOD lifecycle) so the shared server
+ * starts exactly once and is accessible from all tests.
+ */
+class McpClientSupportHttpTest {
+
+  private static final ObjectMapper MAPPER = new ObjectMapper();
+  private static final JsonNodeFactory F = JsonNodeFactory.instance;
+
+  // ── Shared server for happy-path tests ────────────────────────────────────
+
+  private static HttpServer sharedServer;
+  private static int sharedPort;
+
+  @BeforeAll
+  static void startSharedServer() throws Exception {
+    sharedServer = HttpServer.create(new InetSocketAddress(0), 0);
+    sharedPort = sharedServer.getAddress().getPort();
+    sharedServer.createContext(
+        "/mcp",
+        exchange -> {
+          byte[] reqBody = exchange.getRequestBody().readAllBytes();
+          JsonNode req = MAPPER.readTree(reqBody);
+          String method = req.path("method").asText();
+          long id = req.path("id").asLong();
+
+          ObjectNode resp = MAPPER.createObjectNode();
+          resp.put("jsonrpc", "2.0");
+          resp.put("id", id);
+          ObjectNode result = resp.putObject("result");
+
+          if ("initialize".equals(method)) {
+            exchange.getResponseHeaders().set("Mcp-Session-Id", "sess-abc");
+            result.put("protocolVersion", "2024-11-05");
+            result.putObject("capabilities");
+            result.putObject("serverInfo").put("name", "test-server").put("version", "1.0");
+          } else if ("tools/list".equals(method)) {
+            ArrayNode tools = result.putArray("tools");
+            ObjectNode tool = tools.addObject();
+            tool.put("name", "get_weather_forecast");
+            tool.put("description", "Get weather for a location");
+            ObjectNode schema = tool.putObject("inputSchema");
+            schema.put("type", "object");
+            ObjectNode props = schema.putObject("properties");
+            props.putObject("location").put("type", "string").put("description", "City name");
+            props.putObject("days").put("type", "integer").put("description", "Day count");
+            props.putObject("metric").put("type", "boolean").put("description", "Use metric");
+            props.putObject("temperature").put("type", "number").put("description", "Temp");
+            props.putObject("tags").put("type", "array").put("description", "Tag list");
+            props.putObject("other").put("type", "unknown").put("description", "Other");
+            schema.putArray("required").add("location");
+          } else if ("tools/call".equals(method)) {
+            result
+                .putArray("content")
+                .addObject()
+                .put("type", "text")
+                .put("text", "Sunny in Tampa, 75°F");
+          }
+
+          byte[] bytes = MAPPER.writeValueAsBytes(resp);
+          exchange.getResponseHeaders().set("Content-Type", "application/json");
+          exchange.sendResponseHeaders(200, bytes.length);
+          exchange.getResponseBody().write(bytes);
+          exchange.getResponseBody().close();
+        });
+    sharedServer.start();
+  }
+
+  @AfterAll
+  static void stopSharedServer() {
+    if (sharedServer != null) sharedServer.stop(0);
+  }
+
+  // ── Happy-path tests ──────────────────────────────────────────────────────
+
+  @Test
+  void forHttp_isAvailableOnSuccess() {
+    var client =
+        McpClientSupport.forHttp("srv", "http://localhost:" + sharedPort, Duration.ofSeconds(5));
+    assertAll(
+        () -> assertThat(client.isAvailable()).isTrue(),
+        () -> assertThat(client.name()).isEqualTo("srv"));
+  }
+
+  @Test
+  void forHttp_baseUrlWithoutSlashMcp_mcpPathAppended() {
+    var client =
+        McpClientSupport.forHttp("srv", "http://localhost:" + sharedPort, Duration.ofSeconds(5));
+    assertThat(client.isAvailable()).isTrue();
+  }
+
+  @Test
+  void forHttp_baseUrlAlreadyEndingInMcp_notDoubled() {
+    var client =
+        McpClientSupport.forHttp(
+            "srv", "http://localhost:" + sharedPort + "/mcp", Duration.ofSeconds(5));
+    assertThat(client.isAvailable()).isTrue();
+  }
+
+  @Test
+  void buildToolDefinitions_returnsServerTools() {
+    var client =
+        McpClientSupport.forHttp("srv", "http://localhost:" + sharedPort, Duration.ofSeconds(5));
+    List<ToolDefinition> tools = client.buildToolDefinitions();
+    assertAll(
+        () -> assertThat(tools).hasSize(1),
+        () -> assertThat(tools.getFirst().name()).isEqualTo("get_weather_forecast"),
+        () -> assertThat(tools.getFirst().description()).isEqualTo("Get weather for a location"));
+  }
+
+  @Test
+  void buildToolDefinitions_extractsStringParameter() {
+    var client =
+        McpClientSupport.forHttp("srv", "http://localhost:" + sharedPort, Duration.ofSeconds(5));
+    var location =
+        client.buildToolDefinitions().getFirst().parameters().stream()
+            .filter(p -> p.name().equals("location"))
+            .findFirst()
+            .orElseThrow();
+    assertThat(location.description()).isEqualTo("City name");
+  }
+
+  @Test
+  void buildToolDefinitions_extractsIntegerParameter() {
+    var client =
+        McpClientSupport.forHttp("srv", "http://localhost:" + sharedPort, Duration.ofSeconds(5));
+    var days =
+        client.buildToolDefinitions().getFirst().parameters().stream()
+            .filter(p -> p.name().equals("days"))
+            .findFirst()
+            .orElseThrow();
+    assertThat(days.description()).isEqualTo("Day count");
+  }
+
+  @Test
+  void buildToolDefinitions_extractsBooleanParameter() {
+    var client =
+        McpClientSupport.forHttp("srv", "http://localhost:" + sharedPort, Duration.ofSeconds(5));
+    var m =
+        client.buildToolDefinitions().getFirst().parameters().stream()
+            .filter(p -> p.name().equals("metric"))
+            .findFirst()
+            .orElseThrow();
+    assertThat(m.description()).isEqualTo("Use metric");
+  }
+
+  @Test
+  void buildToolDefinitions_extractsNumberParameter() {
+    var client =
+        McpClientSupport.forHttp("srv", "http://localhost:" + sharedPort, Duration.ofSeconds(5));
+    var t =
+        client.buildToolDefinitions().getFirst().parameters().stream()
+            .filter(p -> p.name().equals("temperature"))
+            .findFirst()
+            .orElseThrow();
+    assertThat(t.description()).isEqualTo("Temp");
+  }
+
+  @Test
+  void buildToolDefinitions_extractsArrayParameter() {
+    var client =
+        McpClientSupport.forHttp("srv", "http://localhost:" + sharedPort, Duration.ofSeconds(5));
+    var tags =
+        client.buildToolDefinitions().getFirst().parameters().stream()
+            .filter(p -> p.name().equals("tags"))
+            .findFirst()
+            .orElseThrow();
+    assertThat(tags.description()).isEqualTo("Tag list");
+  }
+
+  @Test
+  void buildToolDefinitions_defaultTypeForUnknownProperty() {
+    var client =
+        McpClientSupport.forHttp("srv", "http://localhost:" + sharedPort, Duration.ofSeconds(5));
+    var other =
+        client.buildToolDefinitions().getFirst().parameters().stream()
+            .filter(p -> p.name().equals("other"))
+            .findFirst()
+            .orElseThrow();
+    assertThat(other.description()).isEqualTo("Other");
+  }
+
+  @Test
+  void buildToolDefinitions_requiredArrayParsed() {
+    var client =
+        McpClientSupport.forHttp("srv", "http://localhost:" + sharedPort, Duration.ofSeconds(5));
+    assertThat(client.buildToolDefinitions()).isNotEmpty();
+  }
+
+  @Test
+  void executeAsContent_returnsToolResult() {
+    var client =
+        McpClientSupport.forHttp("srv", "http://localhost:" + sharedPort, Duration.ofSeconds(5));
+    var result =
+        client.executeAsContent("get_weather_forecast", F.objectNode().put("location", "Tampa"));
+    assertThat(result.get(0).path("text").asText()).isEqualTo("Sunny in Tampa, 75°F");
+  }
+
+  @Test
+  void executeAsContent_withEmptyArgsNode_doesNotThrow() {
+    var client =
+        McpClientSupport.forHttp("srv", "http://localhost:" + sharedPort, Duration.ofSeconds(5));
+    assertThatCode(() -> client.executeAsContent("get_weather_forecast", F.objectNode()))
+        .doesNotThrowAnyException();
+  }
+
+  @Test
+  void liveStatus_returnsUpWithToolName() {
+    var client =
+        McpClientSupport.forHttp("srv", "http://localhost:" + sharedPort, Duration.ofSeconds(5));
+    assertAll(
+        () -> assertThat(client.liveStatus()).startsWith("up ["),
+        () -> assertThat(client.liveStatus()).contains("get_weather_forecast"));
+  }
+
+  @Test
+  void close_doesNotThrow() {
+    var client =
+        McpClientSupport.forHttp("srv", "http://localhost:" + sharedPort, Duration.ofSeconds(5));
+    assertThatCode(() -> client.close()).doesNotThrowAnyException();
+  }
+
+  // ── Failure path ──────────────────────────────────────────────────────────
+
+  @Test
+  void forHttp_returnsUnavailableWhenNoServer() {
+    var client = McpClientSupport.forHttp("test", "http://localhost:1", Duration.ofSeconds(2));
+    assertAll(
+        () -> assertThat(client.isAvailable()).isFalse(),
+        () -> assertThat(client.name()).isEqualTo("test"));
+  }
+
+  // ── Per-test servers for error scenarios ─────────────────────────────────
+
+  private HttpServer errorServer;
+  private int errorPort;
+
+  @BeforeEach
+  void resetErrorServer() throws Exception {
+    if (errorServer != null) {
+      errorServer.stop(0);
+      errorServer = null;
+    }
+    errorServer = HttpServer.create(new InetSocketAddress(0), 0);
+    errorPort = errorServer.getAddress().getPort();
+  }
+
+  @AfterEach
+  void stopErrorServer() {
+    if (errorServer != null) {
+      errorServer.stop(0);
+      errorServer = null;
+    }
+  }
+
+  @Test
+  void forHttp_initializeReturnsJsonRpcError_isUnavailable() throws Exception {
+    errorServer.createContext(
+        "/mcp",
+        exchange -> {
+          exchange.getRequestBody().readAllBytes();
+          byte[] resp =
+              MAPPER.writeValueAsBytes(
+                  MAPPER
+                      .createObjectNode()
+                      .put("jsonrpc", "2.0")
+                      .put("id", 1)
+                      .set(
+                          "error",
+                          MAPPER
+                              .createObjectNode()
+                              .put("code", -32600)
+                              .put("message", "Bad request")));
+          exchange.getResponseHeaders().set("Content-Type", "application/json");
+          exchange.sendResponseHeaders(200, resp.length);
+          exchange.getResponseBody().write(resp);
+          exchange.getResponseBody().close();
+        });
+    errorServer.start();
+
+    var client =
+        McpClientSupport.forHttp("err", "http://localhost:" + errorPort, Duration.ofSeconds(5));
+    assertThat(client.isAvailable()).isFalse();
+  }
+
+  @Test
+  void executeAsContent_toolsCallReturnsError_errorInResult() throws Exception {
+    errorServer.createContext(
+        "/mcp",
+        exchange -> {
+          byte[] reqBody = exchange.getRequestBody().readAllBytes();
+          JsonNode req = MAPPER.readTree(reqBody);
+          String method = req.path("method").asText();
+          long id = req.path("id").asLong();
+
+          ObjectNode resp = MAPPER.createObjectNode().put("jsonrpc", "2.0").put("id", id);
+          if ("initialize".equals(method)) {
+            exchange.getResponseHeaders().set("Mcp-Session-Id", "s1");
+            resp.putObject("result").put("protocolVersion", "2024-11-05");
+          } else if ("tools/list".equals(method)) {
+            resp.putObject("result").putArray("tools");
+          } else {
+            resp.set(
+                "error",
+                MAPPER.createObjectNode().put("code", -32000).put("message", "Tool failed"));
+          }
+
+          byte[] bytes = MAPPER.writeValueAsBytes(resp);
+          exchange.getResponseHeaders().set("Content-Type", "application/json");
+          exchange.sendResponseHeaders(200, bytes.length);
+          exchange.getResponseBody().write(bytes);
+          exchange.getResponseBody().close();
+        });
+    errorServer.start();
+
+    var client =
+        McpClientSupport.forHttp("srv", "http://localhost:" + errorPort, Duration.ofSeconds(5));
+    var result = client.executeAsContent("some_tool", F.objectNode());
+    assertThat(result.get(0).path("text").asText()).contains("Tool failed");
+  }
+
+  @Test
+  void buildToolDefinitions_noInputSchema_returnsToolWithNoParams() throws Exception {
+    errorServer.createContext(
+        "/mcp",
+        exchange -> {
+          byte[] reqBody = exchange.getRequestBody().readAllBytes();
+          JsonNode req = MAPPER.readTree(reqBody);
+          String method = req.path("method").asText();
+          long id = req.path("id").asLong();
+
+          ObjectNode resp = MAPPER.createObjectNode().put("jsonrpc", "2.0").put("id", id);
+          if ("initialize".equals(method)) {
+            exchange.getResponseHeaders().set("Mcp-Session-Id", "s1");
+            resp.putObject("result").put("protocolVersion", "2024-11-05");
+          } else if ("tools/list".equals(method)) {
+            resp.putObject("result")
+                .putArray("tools")
+                .addObject()
+                .put("name", "no_params_tool")
+                .put("description", "d");
+            // no inputSchema → parseSchema gets missing node → returns empty schema
+          }
+
+          byte[] bytes = MAPPER.writeValueAsBytes(resp);
+          exchange.getResponseHeaders().set("Content-Type", "application/json");
+          exchange.sendResponseHeaders(200, bytes.length);
+          exchange.getResponseBody().write(bytes);
+          exchange.getResponseBody().close();
+        });
+    errorServer.start();
+
+    var client =
+        McpClientSupport.forHttp("srv", "http://localhost:" + errorPort, Duration.ofSeconds(5));
+    var tools = client.buildToolDefinitions();
+    assertThat(tools.getFirst().parameters()).isEmpty();
+  }
+
+  @Test
+  void buildToolDefinitions_nullInputSchema_returnsToolWithNoParams() throws Exception {
+    errorServer.createContext(
+        "/mcp",
+        exchange -> {
+          byte[] reqBody = exchange.getRequestBody().readAllBytes();
+          JsonNode req = MAPPER.readTree(reqBody);
+          String method = req.path("method").asText();
+          long id = req.path("id").asLong();
+
+          ObjectNode resp = MAPPER.createObjectNode().put("jsonrpc", "2.0").put("id", id);
+          if ("initialize".equals(method)) {
+            exchange.getResponseHeaders().set("Mcp-Session-Id", "s1");
+            resp.putObject("result").put("protocolVersion", "2024-11-05");
+          } else if ("tools/list".equals(method)) {
+            ObjectNode tool =
+                MAPPER.createObjectNode().put("name", "null_schema_tool").put("description", "d");
+            tool.putNull("inputSchema");
+            resp.putObject("result").putArray("tools").add(tool);
+          }
+
+          byte[] bytes = MAPPER.writeValueAsBytes(resp);
+          exchange.getResponseHeaders().set("Content-Type", "application/json");
+          exchange.sendResponseHeaders(200, bytes.length);
+          exchange.getResponseBody().write(bytes);
+          exchange.getResponseBody().close();
+        });
+    errorServer.start();
+
+    var client =
+        McpClientSupport.forHttp("srv", "http://localhost:" + errorPort, Duration.ofSeconds(5));
+    var tools = client.buildToolDefinitions();
+    assertThat(tools.getFirst().parameters()).isEmpty();
+  }
+}

@@ -164,4 +164,16 @@ public final class ToolDefinition {
       final boolean needsNarration) {
     return new ToolDefinition(name, description, parameters, matcher, executor, needsNarration);
   }
+
+  /**
+   * Returns a copy of this definition with {@code needsNarration} set to the given value. All other
+   * fields are unchanged. Useful for post-processing externally loaded tool definitions (e.g. from
+   * an MCP server) where the narration flag cannot be carried over the wire.
+   *
+   * @param narration the desired narration flag
+   * @return a new {@code ToolDefinition} identical to this one except for {@code needsNarration}
+   */
+  public ToolDefinition withNarration(final boolean narration) {
+    return new ToolDefinition(name, description, parameters, matcher, executor, narration);
+  }
 }

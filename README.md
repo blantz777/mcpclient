@@ -113,6 +113,9 @@ ToolDefinition tool = registry.allToolDefinitions().get(0);
 // Check whether a user prompt triggers this tool:
 boolean matches = tool.hasTool("What's the weather in Paris?");
 
+// Check whether the result needs LLM narration before returning to the client:
+boolean narrate = tool.needsNarration();
+
 // Execute the tool (throws on timeout or remote error):
 JsonNode args = new ObjectMapper().readTree("{\"location\":\"Paris\"}");
 ArrayNode result = tool.executeTool(args, "session-key");
@@ -176,7 +179,8 @@ public class MyMcpTools implements McpToolProvider {
             ToolDefinition.of("my_tool", "Does something useful.",
                 List.of(new ToolParameter("input", "The input value.")),
                 prompt -> prompt.contains("something useful"),
-                (args, key) -> { /* ... */ return result; })
+                (args, key) -> { /* ... */ return result; },
+                false)   // needsNarration — true if result is structured data requiring LLM narration
         );
 
         List<ToolDefinition> all = new ArrayList<>(internal);

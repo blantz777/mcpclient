@@ -38,7 +38,7 @@ src/main/java/
 ├── com/lantz/mcpserver/
 │   ├── ToolExecutor.java           @FunctionalInterface — execute(JsonNode, String) throws Exception
 │   └── pojo/
-│       ├── ToolDefinition.java     name, description, parameters, hasTool predicate, executeTool
+│       ├── ToolDefinition.java     name, description, parameters, needsNarration flag, hasTool predicate, executeTool
 │       └── ToolParameter.java      name + description record
 │
 └── com/lantz/mcpclient/
@@ -82,10 +82,11 @@ ExternalMcpRegistry (@PostConstruct init)
                       └── buildToolDefinitions() → List<ToolDefinition>
 
 ToolDefinition (per tool)
-    name()          → MCP tool identifier
-    description()   → LLM-readable description
-    parameters()    → List<ToolParameter>
-    hasTool(prompt) → Predicate<String>   (auto-derived from tool name keywords)
+    name()             → MCP tool identifier
+    description()      → LLM-readable description
+    parameters()       → List<ToolParameter>
+    needsNarration()   → boolean — true if result should be narrated by an LLM; false to pass through verbatim
+    hasTool(prompt)    → Predicate<String>   (auto-derived from tool name keywords)
     executeTool(args, memoryKey) → ArrayNode   (delegates to McpClientSupport.executeAsContent)
 ```
 

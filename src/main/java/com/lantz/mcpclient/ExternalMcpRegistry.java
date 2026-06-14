@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
@@ -27,11 +28,12 @@ import org.springframework.stereotype.Component;
  * server's tool list is fetched and each tool becomes a {@link ToolDefinition} with an auto-derived
  * prompt-detection predicate (see {@link McpClientSupport#predicateFromName}).
  *
- * <h2>HTTP clients (future)</h2>
+ * <h2>HTTP clients</h2>
  *
- * To add an HTTP-based MCP server, inject properties and call {@link McpClientSupport#forHttp}
- * during {@link #init()}. The resulting client is appended to the clients list and its tools join
- * the aggregated list automatically.
+ * Each server configured under {@code mcp.http.servers[*]} (see {@link McpHttpProperties}) is
+ * connected during {@link #init()} via {@link McpClientSupport#forHttp}, including any per-server
+ * auth headers. Each resulting client is appended to the clients list and its tools join the
+ * aggregated list automatically.
  *
  * <h2>Graceful degradation</h2>
  *
@@ -65,32 +67,15 @@ public class ExternalMcpRegistry {
   // ── HTTP server config ────────────────────────────────────────────────────
 
   /**
-   * Whether to connect to an HTTP MCP server on startup. Set to {@code true} to enable, alongside
-   * the {@code mcp.http.server.*} properties.
+   * The external HTTP MCP servers to connect to on startup, bound from {@code mcp.http.servers[*]}.
+   * Empty by default. Injected by Spring; defaults to an empty instance for non-Spring (unit-test)
+   * use. See {@link McpHttpProperties}.
    */
-  @Value("${mcp.http.server.enabled:false}")
-  private boolean httpServerEnabled;
-
-  /**
-   * Display name for the HTTP MCP server (used in log messages and tool routing). Required when
-   * {@code mcp.http.server.enabled=true}.
-   */
-  @Value("${mcp.http.server.name:http-mcp-server}")
-  private String httpServerName;
-
-  /**
-   * Base URL of the HTTP MCP server, e.g. {@code http://localhost:8080}. The {@code /mcp} path is
-   * appended automatically. Required when {@code mcp.http.server.enabled=true}.
-   */
-  @Value("${mcp.http.server.url:}")
-  private String httpServerUrl;
-
-  /**
-   * Per-tool-call timeout in seconds for the HTTP MCP server. Defaults to {@code
-   * mcp.external.tool-timeout-seconds} if not set.
-   */
-  @Value("${mcp.http.server.timeout-seconds:${mcp.external.tool-timeout-seconds:90}}")
-  private int httpServerTimeoutSeconds;
+  // Reassigned by Spring field injection (via reflection), which PMD's static analysis can't see;
+  // the initializer is only a fallback for non-Spring unit-test use, so it is not actually final.
+  @SuppressWarnings("PMD.ImmutableField")
+  @Autowired(required = false)
+  private McpHttpProperties httpProperties = new McpHttpProperties();
 
   private final List<McpClientSupport> clients = new ArrayList<>();
   private final List<ToolDefinition> allTools = new ArrayList<>();
@@ -107,9 +92,18 @@ public class ExternalMcpRegistry {
   @PostConstruct
   public void init() {
     discoverStdioClients(Duration.ofSeconds(toolTimeoutSeconds), clientVersion);
-    if (httpServerEnabled) {
+    for (final McpHttpProperties.Server server : httpProperties.getServers()) {
+      if (!server.isEnabled()) {
+        log.info("ExternalMcpRegistry: HTTP MCP server [{}] disabled — skipping", server.getName());
+        continue;
+      }
+      final int timeoutSeconds =
+          server.getTimeoutSeconds() != null ? server.getTimeoutSeconds() : toolTimeoutSeconds;
       connectHttpServer(
-          httpServerName, httpServerUrl, Duration.ofSeconds(httpServerTimeoutSeconds));
+          server.getName(),
+          server.getUrl(),
+          Duration.ofSeconds(timeoutSeconds),
+          server.getHeaders());
     }
   }
 
@@ -197,11 +191,13 @@ public class ExternalMcpRegistry {
    * @param name display name for the server
    * @param baseUrl base URL of the HTTP MCP server
    * @param timeout per-tool-call timeout
+   * @param headers extra HTTP headers ({@code "Name: Value"} form) sent on every request, for
+   *     servers requiring authentication; may be {@code null} or empty
    * @return a new {@link McpClientSupport} instance
    */
   protected McpClientSupport createHttpClient(
-      final String name, final String baseUrl, final Duration timeout) {
-    return McpClientSupport.forHttp(name, baseUrl, timeout);
+      final String name, final String baseUrl, final Duration timeout, final List<String> headers) {
+    return McpClientSupport.forHttp(name, baseUrl, timeout, headers);
   }
 
   /**
@@ -266,15 +262,20 @@ public class ExternalMcpRegistry {
    * @param name display name for log messages
    * @param baseUrl base URL of the HTTP MCP server
    * @param timeout per-tool-call timeout
+   * @param headers extra HTTP headers ({@code "Name: Value"} form) sent on every request, for
+   *     servers requiring authentication; may be {@code null} or empty
    */
-  private void connectHttpServer(final String name, final String baseUrl, final Duration timeout) {
+  private void connectHttpServer(
+      final String name, final String baseUrl, final Duration timeout, final List<String> headers) {
     if (baseUrl == null || baseUrl.isBlank()) {
       log.warn(
-          "ExternalMcpRegistry: mcp.http.server.enabled=true but mcp.http.server.url is not set");
+          "ExternalMcpRegistry: HTTP MCP server [{}] has a blank url — skipping (set"
+              + " mcp.http.servers[N].url)",
+          name);
       return;
     }
     log.info("ExternalMcpRegistry: connecting to HTTP MCP server [{}] at {}", name, baseUrl);
-    final McpClientSupport client = createHttpClient(name, baseUrl, timeout);
+    final McpClientSupport client = createHttpClient(name, baseUrl, timeout, headers);
     clients.add(client);
     if (client.isAvailable()) {
       final List<ToolDefinition> tools = client.buildToolDefinitions();

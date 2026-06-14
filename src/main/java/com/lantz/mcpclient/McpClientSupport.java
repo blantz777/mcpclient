@@ -4,7 +4,6 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.lantz.mcpserver.pojo.ToolDefinition;
 import com.lantz.mcpserver.pojo.ToolParameter;
 import dev.langchain4j.agent.tool.ToolExecutionRequest;
@@ -23,22 +22,17 @@ import dev.langchain4j.model.chat.request.json.JsonSchemaElement;
 import dev.langchain4j.model.chat.request.json.JsonStringSchema;
 import java.io.IOException;
 import java.io.InputStream;
-import java.net.URI;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Predicate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -56,7 +50,7 @@ import org.slf4j.LoggerFactory;
  *   <li><strong>Stdio</strong> — the server runs as a subprocess communicating over stdin/stdout.
  *       Use {@link #forStdio(String, List, Duration, String)} to create an instance.
  *   <li><strong>HTTP (future)</strong> — the server is a running HTTP service. Use {@link
- *       #forHttp(String, String, Duration)} when an HTTP transport is needed.
+ *       #forHttp(String, String, Duration, List)} when an HTTP transport is needed.
  * </ul>
  *
  * <h2>Tool discovery</h2>
@@ -76,6 +70,8 @@ import org.slf4j.LoggerFactory;
  *
  * Instances are created by the static factories. Callers must invoke {@link #close()} when done
  * (managed automatically by {@link ExternalMcpRegistry} via {@code @PreDestroy}).
+ *
+ * <p>The HTTP transport itself lives in {@link StreamableHttpMcpClient}.
  */
 public final class McpClientSupport implements AutoCloseable {
 
@@ -164,13 +160,16 @@ public final class McpClientSupport implements AutoCloseable {
    * @param name display name for log messages
    * @param baseUrl base URL of the MCP HTTP server, e.g. {@code "http://host:8090"}
    * @param timeout per-tool-call execution timeout (also used for initialize / tools/list)
+   * @param headers extra HTTP headers to send on every request, each in {@code "Name: Value"} form
+   *     (e.g. {@code "X-API-Key: secret"} or {@code "Authorization: Bearer ..."}); may be {@code
+   *     null} or empty. Blank or malformed entries are ignored.
    * @return a configured {@code McpClientSupport}; never {@code null}
    */
   @SuppressWarnings("PMD.OnlyOneReturn")
   public static McpClientSupport forHttp(
-      final String name, final String baseUrl, final Duration timeout) {
+      final String name, final String baseUrl, final Duration timeout, final List<String> headers) {
     try {
-      final McpClient client = new StreamableHttpMcpClient(baseUrl, timeout);
+      final McpClient client = new StreamableHttpMcpClient(baseUrl, timeout, headers);
       final List<ToolSpecification> tools = client.listTools();
       log.info(
           "McpClientSupport[{}]: connected via HTTP, tools={}",
@@ -410,167 +409,6 @@ public final class McpClientSupport implements AutoCloseable {
       case JsonObjectSchema objectSchema -> objectSchema.description();
       default -> null;
     };
-  }
-
-  // ── Streamable HTTP MCP client ────────────────────────────────────────────
-
-  /**
-   * Implements the MCP Streamable HTTP transport (2024-11-05).
-   *
-   * <p>All JSON-RPC 2.0 messages are sent as {@code POST /mcp} with {@code Content-Type:
-   * application/json} and {@code Accept: application/json}. The server returns plain JSON responses
-   * (no SSE stream) because the {@code Accept} header does not include {@code text/event-stream}.
-   * The {@code Mcp-Session-Id} header received in the {@code initialize} response is attached to
-   * every subsequent request.
-   */
-  private static final class StreamableHttpMcpClient implements McpClient {
-
-    private static final ObjectMapper MAPPER = new ObjectMapper();
-    private static final String TEXT_CONTENT_TYPE = "text";
-
-    private final String mcpUrl;
-    private final Duration timeout;
-    private final java.net.http.HttpClient http;
-    private final AtomicLong idGen = new AtomicLong(1);
-    private volatile String sessionId;
-
-    StreamableHttpMcpClient(final String baseUrl, final Duration timeout) throws Exception {
-      this.mcpUrl = baseUrl.endsWith("/mcp") ? baseUrl : baseUrl + "/mcp";
-      this.timeout = timeout;
-      this.http =
-          java.net.http.HttpClient.newBuilder()
-              .connectTimeout(Duration.ofSeconds(10))
-              .version(java.net.http.HttpClient.Version.HTTP_1_1)
-              .build();
-
-      final ObjectNode params = MAPPER.createObjectNode();
-      params.put("protocolVersion", "2024-11-05");
-      params.set("capabilities", MAPPER.createObjectNode());
-      final ObjectNode info =
-          MAPPER.createObjectNode().put("name", "mcpclient").put("version", "1.0.0");
-      params.set("clientInfo", info);
-
-      final HttpResponse<String> resp = post(buildRequest("initialize", params), null);
-      this.sessionId = resp.headers().firstValue("Mcp-Session-Id").orElse(null);
-      checkError(resp.body(), "initialize");
-    }
-
-    @Override
-    public List<ToolSpecification> listTools() {
-      try {
-        final HttpResponse<String> resp =
-            post(buildRequest("tools/list", MAPPER.createObjectNode()), sessionId);
-        checkError(resp.body(), "tools/list");
-        final List<ToolSpecification> specs = new ArrayList<>();
-        for (final JsonNode tool : MAPPER.readTree(resp.body()).path("result").path("tools")) {
-          specs.add(toToolSpec(tool));
-        }
-        return specs;
-      } catch (RuntimeException e) {
-        throw e;
-      } catch (Exception e) {
-        throw new RuntimeException("tools/list failed: " + e.getMessage(), e);
-      }
-    }
-
-    @Override
-    public String executeTool(final ToolExecutionRequest req) {
-      try {
-        final ObjectNode params = MAPPER.createObjectNode();
-        params.put("name", req.name());
-        params.set(
-            "arguments",
-            MAPPER.readTree(
-                req.arguments() != null && !req.arguments().isBlank() ? req.arguments() : "{}"));
-        final HttpResponse<String> resp = post(buildRequest("tools/call", params), sessionId);
-        checkError(resp.body(), "tools/call");
-        final StringBuilder contentBuilder = new StringBuilder();
-        for (final JsonNode item : MAPPER.readTree(resp.body()).path("result").path("content")) {
-          if (TEXT_CONTENT_TYPE.equals(item.path("type").asText()))
-            contentBuilder.append(item.path("text").asText());
-        }
-        return contentBuilder.toString();
-      } catch (RuntimeException e) {
-        throw e;
-      } catch (Exception e) {
-        throw new RuntimeException("tools/call failed: " + e.getMessage(), e);
-      }
-    }
-
-    @Override
-    public void close() {}
-
-    // ── Helpers ───────────────────────────────────────────────────────────
-
-    private ObjectNode buildRequest(final String method, final JsonNode params) {
-      final ObjectNode node = MAPPER.createObjectNode();
-      node.put("jsonrpc", "2.0");
-      node.put("id", idGen.getAndIncrement());
-      node.put("method", method);
-      node.set("params", params);
-      return node;
-    }
-
-    private HttpResponse<String> post(final ObjectNode body, final String sid) throws Exception {
-      final HttpRequest.Builder requestBuilder =
-          HttpRequest.newBuilder()
-              .uri(URI.create(mcpUrl))
-              .header("Content-Type", "application/json")
-              .header("Accept", "application/json")
-              .timeout(timeout)
-              .POST(HttpRequest.BodyPublishers.ofString(MAPPER.writeValueAsString(body)));
-      if (sid != null) requestBuilder.header("Mcp-Session-Id", sid);
-      return http.send(requestBuilder.build(), HttpResponse.BodyHandlers.ofString());
-    }
-
-    private static void checkError(final String responseBody, final String method)
-        throws Exception {
-      final JsonNode node = MAPPER.readTree(responseBody);
-      if (node.has("error")) {
-        throw new RuntimeException(
-            method + " error: " + node.path("error").path("message").asText(responseBody));
-      }
-    }
-
-    private static ToolSpecification toToolSpec(final JsonNode tool) {
-      return ToolSpecification.builder()
-          .name(tool.path("name").asText())
-          .description(tool.path("description").asText(""))
-          .parameters(parseSchema(tool.path("inputSchema")))
-          .build();
-    }
-
-    private static JsonObjectSchema parseSchema(final JsonNode schema) {
-      final JsonObjectSchema result;
-      if (schema.isMissingNode() || schema.isNull()) {
-        result = JsonObjectSchema.builder().build();
-      } else {
-        final Map<String, JsonSchemaElement> props = new LinkedHashMap<>();
-        schema
-            .path("properties")
-            .fields()
-            .forEachRemaining(e -> props.put(e.getKey(), parseElement(e.getValue())));
-        final List<String> required = new ArrayList<>();
-        schema.path("required").forEach(r -> required.add(r.asText()));
-        result = JsonObjectSchema.builder().addProperties(props).required(required).build();
-      }
-      return result;
-    }
-
-    private static JsonSchemaElement parseElement(final JsonNode node) {
-      final String desc = node.path("description").asText("");
-      return switch (node.path("type").asText("string")) {
-        case "integer" -> JsonIntegerSchema.builder().description(desc).build();
-        case "number" -> JsonNumberSchema.builder().description(desc).build();
-        case "boolean" -> JsonBooleanSchema.builder().description(desc).build();
-        case "array" ->
-            JsonArraySchema.builder()
-                .description(desc)
-                .items(JsonStringSchema.builder().build())
-                .build();
-        default -> JsonStringSchema.builder().description(desc).build();
-      };
-    }
   }
 
   /**

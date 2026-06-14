@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.*;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.mockito.Mockito.*;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.lantz.mcpserver.pojo.ToolDefinition;
 import dev.langchain4j.agent.tool.ToolSpecification;
@@ -461,5 +462,86 @@ class McpClientSupportTest {
     // "do_it" → "do" length 2 filtered, "it" length 2 filtered → empty → always false
     Predicate<String> p = McpClientSupport.predicateFromName("do_it");
     assertThat(p.test("just do it")).isFalse();
+  }
+
+  // ── parseHeaders() ────────────────────────────────────────────────────────
+
+  @Test
+  void parseHeaders_nullYieldsEmptyMap() {
+    assertThat(StreamableHttpMcpClient.parseHeaders(null)).isEmpty();
+  }
+
+  @Test
+  void parseHeaders_parsesNameAndValueTrimmingWhitespace() {
+    var headers =
+        StreamableHttpMcpClient.parseHeaders(
+            List.of("X-API-Key:  secret ", "Authorization:Bearer t"));
+    assertAll(
+        () -> assertThat(headers).hasSize(2),
+        () -> assertThat(headers.get("X-API-Key")).isEqualTo("secret"),
+        () -> assertThat(headers.get("Authorization")).isEqualTo("Bearer t"));
+  }
+
+  @Test
+  void parseHeaders_valueMayContainColons() {
+    var headers = StreamableHttpMcpClient.parseHeaders(List.of("X-Url: http://host:8080/path"));
+    assertThat(headers.get("X-Url")).isEqualTo("http://host:8080/path");
+  }
+
+  @Test
+  void parseHeaders_skipsBlankNullAndMalformedEntries() {
+    var headers =
+        StreamableHttpMcpClient.parseHeaders(
+            java.util.Arrays.asList("", "   ", null, "no-colon-here", ": blank-name", "Good: v"));
+    assertAll(
+        () -> assertThat(headers).hasSize(1), () -> assertThat(headers.get("Good")).isEqualTo("v"));
+  }
+
+  @Test
+  void parseHeaders_laterEntryOverridesEarlierSameName() {
+    var headers = StreamableHttpMcpClient.parseHeaders(List.of("X-Key: first", "X-Key: second"));
+    assertAll(
+        () -> assertThat(headers).hasSize(1),
+        () -> assertThat(headers.get("X-Key")).isEqualTo("second"));
+  }
+
+  // ── extractSseJson() ──────────────────────────────────────────────────────
+
+  private static final ObjectMapper M = new ObjectMapper();
+
+  @Test
+  void extractSseJson_singleEvent_returnsEmbeddedJson() throws Exception {
+    String sse = "event: message\ndata: {\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{}}\n\n";
+    assertThat(M.readTree(SseSupport.extractSseJson(sse)).path("id").asInt()).isEqualTo(1);
+  }
+
+  @Test
+  void extractSseJson_multiLineDataConcatenatedWithNewline() throws Exception {
+    String sse = "data: {\"jsonrpc\":\"2.0\",\ndata: \"id\":7}\n\n";
+    assertThat(M.readTree(SseSupport.extractSseJson(sse)).path("id").asInt()).isEqualTo(7);
+  }
+
+  @Test
+  void extractSseJson_crlfLineEndingsStripped() throws Exception {
+    String sse = "event: message\r\ndata: {\"id\":3}\r\n\r\n";
+    assertThat(M.readTree(SseSupport.extractSseJson(sse)).path("id").asInt()).isEqualTo(3);
+  }
+
+  @Test
+  void extractSseJson_skipsNonJsonEvent_returnsFirstValid() throws Exception {
+    String sse = "data: not json at all\n\ndata: {\"result\":{}}\n\n";
+    assertThat(M.readTree(SseSupport.extractSseJson(sse)).has("result")).isTrue();
+  }
+
+  @Test
+  void extractSseJson_validJsonButNotJsonRpc_returnsBodyUnchanged() {
+    String sse = "data: {\"foo\":1}\n\n"; // no jsonrpc/result/error/id keys
+    assertThat(SseSupport.extractSseJson(sse)).isEqualTo(sse);
+  }
+
+  @Test
+  void extractSseJson_noDataLines_returnsBodyUnchanged() {
+    String sse = ": just a comment\n\n";
+    assertThat(SseSupport.extractSseJson(sse)).isEqualTo(sse);
   }
 }

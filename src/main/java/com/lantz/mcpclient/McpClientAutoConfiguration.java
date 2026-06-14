@@ -2,6 +2,7 @@ package com.lantz.mcpclient;
 
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 
 /**
@@ -21,9 +22,11 @@ import org.springframework.context.annotation.Bean;
  * <ul>
  *   <li>{@code mcp.external.tool-timeout-seconds} (default: 90)
  *   <li>{@code mcp.server.version} (default: 1.0.0)
+ *   <li>{@code mcp.http.servers[*]} — external HTTP MCP servers (see {@link McpHttpProperties})
  * </ul>
  */
 @AutoConfiguration
+@EnableConfigurationProperties(McpHttpProperties.class)
 public class McpClientAutoConfiguration {
 
   /** Creates the auto-configuration entry point. */

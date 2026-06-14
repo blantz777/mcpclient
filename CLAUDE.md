@@ -73,10 +73,11 @@ ExternalMcpRegistry (@PostConstruct init)
     │               │  initialize handshake → isAvailable()
     │               └── buildToolDefinitions() → List<ToolDefinition>
     │
-    └── createHttpClient(name, url, timeout)   [if mcp.http.server.enabled=true]
+    └── createHttpClient(name, url, timeout, headers)   [if mcp.http.server.enabled=true]
               │    ← protected; override in tests
-              └── McpClientSupport.forHttp(...)
+              └── McpClientSupport.forHttp(name, url, timeout, headers)
                       │  StreamableHttpMcpClient (custom HTTP/1.1 JSON-RPC impl)
+                      │  parseHeaders(headers) → extra auth headers on every request
                       │  POST /mcp initialize → Mcp-Session-Id header
                       │  POST /mcp tools/list → ToolSpecification list
                       └── buildToolDefinitions() → List<ToolDefinition>
@@ -113,10 +114,23 @@ suffix: `weather-server-1.0.0.jar` → `weather-server`.
 |---|---|---|
 | `mcp.external.tool-timeout-seconds` | `90` | Per-tool-call timeout for all transports |
 | `mcp.server.version` | `1.0.0` | Version string sent during `initialize` handshake |
-| `mcp.http.server.enabled` | `false` | Set to `true` to connect to an HTTP MCP server |
-| `mcp.http.server.name` | `http-mcp-server` | Display name for log messages |
-| `mcp.http.server.url` | _(required when enabled)_ | Base URL, e.g. `http://host:8080`; `/mcp` is appended |
-| `mcp.http.server.timeout-seconds` | _(inherits tool-timeout-seconds)_ | Per-tool-call timeout override |
+| `mcp.http.servers[N].name` | `http-mcp-server` | Display name for log messages / tool routing |
+| `mcp.http.servers[N].url` | _(required)_ | Base URL, e.g. `http://host:8080`; `/mcp` is appended |
+| `mcp.http.servers[N].enabled` | `true` | Set to `false` to skip this server without removing it |
+| `mcp.http.servers[N].timeout-seconds` | _(inherits tool-timeout-seconds)_ | Per-tool-call timeout override |
+| `mcp.http.servers[N].headers[M]` | _(empty)_ | `Name: Value` auth headers sent on every request (e.g. `X-API-Key: secret`, `Authorization: Bearer <token>`). Blank/malformed entries ignored |
+
+Any number of HTTP MCP servers can be configured by index. Example:
+
+```properties
+mcp.http.servers[0].name=github
+mcp.http.servers[0].url=https://api.githubcopilot.com
+mcp.http.servers[0].headers[0]=Authorization: Bearer ghp_xxx
+
+mcp.http.servers[1].name=mcpsample
+mcp.http.servers[1].url=http://localhost:8090
+mcp.http.servers[1].headers[0]=X-API-Key: my-secret-key
+```
 
 ## Testing approach
 

@@ -242,99 +242,44 @@ class ExternalMcpRegistryTest {
     assertThat(bean).isNotNull();
   }
 
-  // ── HTTP server config ────────────────────────────────────────────────────
+  // ── HTTP server config (mcp.http.servers[*]) ──────────────────────────────
 
   @Test
   void init_httpServerDisabled_doesNotCallCreateHttpClient() {
-    ReflectionTestUtils.setField(registry, "httpServerEnabled", false);
-    ReflectionTestUtils.setField(registry, "httpServerUrl", "http://localhost:9999");
-    ReflectionTestUtils.setField(registry, "httpServerName", "test-http");
-    ReflectionTestUtils.setField(registry, "httpServerTimeoutSeconds", 30);
-
-    // Override to fail loudly if HTTP factory is called
     ExternalMcpRegistry reg =
-        new ExternalMcpRegistry() {
-          @Override
-          protected McpClientSupport createHttpClient(
-              String name, String url, java.time.Duration t) {
-            throw new AssertionError("createHttpClient must not be called when disabled");
-          }
-        };
-    ReflectionTestUtils.setField(reg, "toolTimeoutSeconds", 90);
-    ReflectionTestUtils.setField(reg, "clientVersion", "1.0.0");
-    ReflectionTestUtils.setField(reg, "httpServerEnabled", false);
-    ReflectionTestUtils.setField(reg, "httpServerUrl", "http://localhost:9999");
-    ReflectionTestUtils.setField(reg, "httpServerName", "test-http");
-    ReflectionTestUtils.setField(reg, "httpServerTimeoutSeconds", 30);
-
-    // Replace resolver so no JARs trigger the stdio path
-    var mockResolver =
-        mock(org.springframework.core.io.support.PathMatchingResourcePatternResolver.class);
-    try {
-      when(mockResolver.getResources(any()))
-          .thenReturn(new org.springframework.core.io.Resource[0]);
-    } catch (Exception ignored) {
-    }
-    ReflectionTestUtils.setField(reg, "resourceResolver", mockResolver);
+        newHttpRegistry(
+            (name, url, timeout, headers) -> {
+              throw new AssertionError("createHttpClient must not be called when disabled");
+            });
+    McpHttpProperties.Server disabled = serverSpec("test-http", "http://localhost:9999");
+    disabled.setEnabled(false);
+    ReflectionTestUtils.setField(reg, "httpProperties", httpProps(disabled));
 
     assertAll(
-        () -> assertThatCode(() -> reg.init()).doesNotThrowAnyException(),
+        () -> assertThatCode(reg::init).doesNotThrowAnyException(),
         () -> assertThat(reg.clients()).isEmpty());
   }
 
   @Test
-  void init_httpServerEnabled_emptyUrl_logsWarnAndDoesNotCrash() {
+  void init_httpServerEmptyUrl_logsWarnAndDoesNotCrash() {
     ExternalMcpRegistry reg =
-        new ExternalMcpRegistry() {
-          @Override
-          protected McpClientSupport createHttpClient(
-              String name, String url, java.time.Duration t) {
-            throw new AssertionError("Should not reach here with empty URL");
-          }
-        };
-    ReflectionTestUtils.setField(reg, "toolTimeoutSeconds", 90);
-    ReflectionTestUtils.setField(reg, "clientVersion", "1.0.0");
-    ReflectionTestUtils.setField(reg, "httpServerEnabled", true);
-    ReflectionTestUtils.setField(reg, "httpServerUrl", ""); // empty
-    ReflectionTestUtils.setField(reg, "httpServerName", "srv");
-    ReflectionTestUtils.setField(reg, "httpServerTimeoutSeconds", 30);
-
-    var mockResolver =
-        mock(org.springframework.core.io.support.PathMatchingResourcePatternResolver.class);
-    try {
-      when(mockResolver.getResources(any()))
-          .thenReturn(new org.springframework.core.io.Resource[0]);
-    } catch (Exception ignored) {
-    }
-    ReflectionTestUtils.setField(reg, "resourceResolver", mockResolver);
+        newHttpRegistry(
+            (name, url, timeout, headers) -> {
+              throw new AssertionError("Should not reach here with empty URL");
+            });
+    ReflectionTestUtils.setField(reg, "httpProperties", httpProps(serverSpec("srv", "")));
 
     assertAll(
-        () -> assertThatCode(() -> reg.init()).doesNotThrowAnyException(),
+        () -> assertThatCode(reg::init).doesNotThrowAnyException(),
         () -> assertThat(reg.clients()).isEmpty());
   }
 
   @Test
   void init_httpServerEnabled_registersAvailableClient() throws Exception {
     McpClientSupport fakeHttp = makeAvailableWithTool("forecast");
-    ExternalMcpRegistry reg =
-        new ExternalMcpRegistry() {
-          @Override
-          protected McpClientSupport createHttpClient(
-              String name, String url, java.time.Duration t) {
-            return fakeHttp;
-          }
-        };
-    ReflectionTestUtils.setField(reg, "toolTimeoutSeconds", 90);
-    ReflectionTestUtils.setField(reg, "clientVersion", "1.0.0");
-    ReflectionTestUtils.setField(reg, "httpServerEnabled", true);
-    ReflectionTestUtils.setField(reg, "httpServerUrl", "http://localhost:8080");
-    ReflectionTestUtils.setField(reg, "httpServerName", "weather-http");
-    ReflectionTestUtils.setField(reg, "httpServerTimeoutSeconds", 30);
-
-    var mockResolver =
-        mock(org.springframework.core.io.support.PathMatchingResourcePatternResolver.class);
-    when(mockResolver.getResources(any())).thenReturn(new org.springframework.core.io.Resource[0]);
-    ReflectionTestUtils.setField(reg, "resourceResolver", mockResolver);
+    ExternalMcpRegistry reg = newHttpRegistry((name, url, timeout, headers) -> fakeHttp);
+    ReflectionTestUtils.setField(
+        reg, "httpProperties", httpProps(serverSpec("weather-http", "http://localhost:8080")));
 
     reg.init();
 
@@ -347,25 +292,9 @@ class ExternalMcpRegistryTest {
   @Test
   void init_httpServerEnabled_unavailableClientNotAddedToTools() throws Exception {
     McpClientSupport unavailable = makeUnavailable("http-srv");
-    ExternalMcpRegistry reg =
-        new ExternalMcpRegistry() {
-          @Override
-          protected McpClientSupport createHttpClient(
-              String name, String url, java.time.Duration t) {
-            return unavailable;
-          }
-        };
-    ReflectionTestUtils.setField(reg, "toolTimeoutSeconds", 90);
-    ReflectionTestUtils.setField(reg, "clientVersion", "1.0.0");
-    ReflectionTestUtils.setField(reg, "httpServerEnabled", true);
-    ReflectionTestUtils.setField(reg, "httpServerUrl", "http://localhost:8080");
-    ReflectionTestUtils.setField(reg, "httpServerName", "http-srv");
-    ReflectionTestUtils.setField(reg, "httpServerTimeoutSeconds", 30);
-
-    var mockResolver =
-        mock(org.springframework.core.io.support.PathMatchingResourcePatternResolver.class);
-    when(mockResolver.getResources(any())).thenReturn(new org.springframework.core.io.Resource[0]);
-    ReflectionTestUtils.setField(reg, "resourceResolver", mockResolver);
+    ExternalMcpRegistry reg = newHttpRegistry((name, url, timeout, headers) -> unavailable);
+    ReflectionTestUtils.setField(
+        reg, "httpProperties", httpProps(serverSpec("http-srv", "http://localhost:8080")));
 
     reg.init();
 
@@ -374,7 +303,113 @@ class ExternalMcpRegistryTest {
         () -> assertThat(reg.allToolDefinitions()).isEmpty());
   }
 
+  @Test
+  void init_httpServerEnabled_passesHeadersAndInheritsGlobalTimeout() throws Exception {
+    java.util.concurrent.atomic.AtomicReference<List<String>> capturedHeaders =
+        new java.util.concurrent.atomic.AtomicReference<>();
+    java.util.concurrent.atomic.AtomicReference<java.time.Duration> capturedTimeout =
+        new java.util.concurrent.atomic.AtomicReference<>();
+    McpClientSupport fakeHttp = makeAvailableWithTool("forecast");
+    ExternalMcpRegistry reg =
+        newHttpRegistry(
+            (name, url, timeout, headers) -> {
+              capturedHeaders.set(headers);
+              capturedTimeout.set(timeout);
+              return fakeHttp;
+            });
+    McpHttpProperties.Server spec = serverSpec("weather-http", "http://localhost:8080");
+    spec.setHeaders(List.of("X-API-Key: secret", "Authorization: Bearer t"));
+    // no timeout set → inherits toolTimeoutSeconds (90)
+    ReflectionTestUtils.setField(reg, "httpProperties", httpProps(spec));
+
+    reg.init();
+
+    assertAll(
+        () ->
+            assertThat(capturedHeaders.get())
+                .containsExactly("X-API-Key: secret", "Authorization: Bearer t"),
+        () -> assertThat(capturedTimeout.get()).isEqualTo(java.time.Duration.ofSeconds(90)));
+  }
+
+  @Test
+  void init_multipleHttpServers_connectsEachEnabledWithItsOwnTimeout() throws Exception {
+    McpClientSupport c1 = makeAvailableWithTool("tool1");
+    McpClientSupport c2 = makeAvailableWithTool("tool2");
+    java.util.Map<String, java.time.Duration> seenTimeouts = new java.util.LinkedHashMap<>();
+    ExternalMcpRegistry reg =
+        newHttpRegistry(
+            (name, url, timeout, headers) -> {
+              seenTimeouts.put(name, timeout);
+              return "one".equals(name) ? c1 : c2;
+            });
+
+    McpHttpProperties.Server one = serverSpec("one", "http://localhost:8081");
+    one.setTimeoutSeconds(30); // explicit
+    McpHttpProperties.Server two = serverSpec("two", "http://localhost:8082"); // inherits 90
+    McpHttpProperties.Server off = serverSpec("three", "http://localhost:8083");
+    off.setEnabled(false); // skipped
+    ReflectionTestUtils.setField(reg, "httpProperties", httpProps(one, two, off));
+
+    reg.init();
+
+    assertAll(
+        () -> assertThat(reg.clients()).hasSize(2),
+        () ->
+            assertThat(reg.allToolDefinitions())
+                .extracting(ToolDefinition::name)
+                .containsExactlyInAnyOrder("tool1", "tool2"),
+        () -> assertThat(seenTimeouts).doesNotContainKey("three"),
+        () -> assertThat(seenTimeouts.get("one")).isEqualTo(java.time.Duration.ofSeconds(30)),
+        () -> assertThat(seenTimeouts.get("two")).isEqualTo(java.time.Duration.ofSeconds(90)));
+  }
+
   // ── Helpers ───────────────────────────────────────────────────────────────
+
+  /** Functional shape of the protected {@code createHttpClient} factory, for test overrides. */
+  @FunctionalInterface
+  private interface HttpClientFactory {
+    McpClientSupport create(
+        String name, String url, java.time.Duration timeout, List<String> headers);
+  }
+
+  /**
+   * Builds a registry whose {@code createHttpClient} delegates to {@code factory}, with the stdio
+   * scan stubbed to find no JARs and the standard {@code @Value} defaults applied.
+   */
+  private static ExternalMcpRegistry newHttpRegistry(final HttpClientFactory factory) {
+    ExternalMcpRegistry reg =
+        new ExternalMcpRegistry() {
+          @Override
+          protected McpClientSupport createHttpClient(
+              String name, String url, java.time.Duration timeout, List<String> headers) {
+            return factory.create(name, url, timeout, headers);
+          }
+        };
+    ReflectionTestUtils.setField(reg, "toolTimeoutSeconds", 90);
+    ReflectionTestUtils.setField(reg, "clientVersion", "1.0.0");
+    PathMatchingResourcePatternResolver mockResolver =
+        mock(PathMatchingResourcePatternResolver.class);
+    try {
+      when(mockResolver.getResources(any())).thenReturn(new Resource[0]);
+    } catch (IOException ignored) {
+      // mock never throws
+    }
+    ReflectionTestUtils.setField(reg, "resourceResolver", mockResolver);
+    return reg;
+  }
+
+  private static McpHttpProperties httpProps(final McpHttpProperties.Server... servers) {
+    McpHttpProperties props = new McpHttpProperties();
+    props.setServers(new java.util.ArrayList<>(List.of(servers)));
+    return props;
+  }
+
+  private static McpHttpProperties.Server serverSpec(final String name, final String url) {
+    McpHttpProperties.Server spec = new McpHttpProperties.Server();
+    spec.setName(name);
+    spec.setUrl(url);
+    return spec;
+  }
 
   private static McpClientSupport makeUnavailable(String name) throws Exception {
     Constructor<McpClientSupport> c =

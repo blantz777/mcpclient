@@ -8,10 +8,14 @@ application.
 ## Build & publish
 
 ```bash
-./gradlew build                  # compile, test, Jacoco coverage check (≥ 95%)
+./gradlew build                  # compile, test, Jacoco coverage check (LINE ≥ 0.95 AND BRANCH ≥ 0.95)
 ./gradlew publishToMavenLocal    # install com.lantz:mcpclient:1.0.0 to ~/.m2
 ./gradlew jacocoTestReport       # HTML coverage → build/reports/jacoco/test/html/
 ```
+
+The `check` task fails the build unless **LINE ≥ 0.95 AND BRANCH ≥ 0.95** (enforced by
+`jacocoTestCoverageVerification` in `build.gradle`). Current actuals are ≈ 0.963 line / 0.964
+branch.
 
 Artifact coordinates: **`com.lantz:mcpclient:1.0.0`**
 
@@ -43,19 +47,39 @@ src/main/java/
 │
 └── com/lantz/mcpclient/
     ├── McpClientSupport.java       One connection to one MCP server (stdio or HTTP transport)
-    │                               forStdio() / forHttp() static factories
+    │                               forStdio() / forHttp(name, baseUrl, timeout, headers) factories
     │                               buildToolDefinitions() — calls listTools(), converts to ToolDefinition
     │                               executeAsContent() — calls tools/call, returns ArrayNode
-    │                               liveStatus() — synchronous round-trip health check
+    │                               liveStatus() — synchronous round-trip health check ("up [...]"/"down")
     │                               extractJar(classpathPath) — extracts a bundled JAR to a temp file
+    │                               predicateFromName() — auto-derives hasTool keyword predicate
+    ├── StreamableHttpMcpClient.java  package-private McpClient — the Streamable HTTP transport.
+    │                               connect/initialize handshake, POST /mcp JSON-RPC, Mcp-Session-Id
+    │                               capture, parseHeaders() ("Name: Value" → request headers).
+    │                               Negotiates Accept: application/json, text/event-stream and
+    │                               handles both plain-JSON and SSE responses.
+    ├── SseSupport.java             package-private — parses SSE (text/event-stream) response
+    │                               frames, unwrapping the embedded JSON-RPC message.
+    ├── McpJsonSchemaParser.java    package-private — converts an MCP tool inputSchema (over HTTP)
+    │                               into a langchain4j ToolSpecification.
+    ├── McpHttpProperties.java      @ConfigurationProperties("mcp.http") — binds mcp.http.servers[*]
+    │                               (name, url, enabled, timeout-seconds, headers[]).
     ├── ExternalMcpRegistry.java    @Component — scans classpath:/mcp/*.jar at @PostConstruct,
-    │                               launches each as stdio subprocess, aggregates tool definitions.
-    │                               @PreDestroy closes all clients. Protected createStdioClient()
-    │                               enables test subclassing without launching real processes.
+    │                               launches each as stdio subprocess, then connects each enabled
+    │                               mcp.http.servers[*] entry; aggregates tool definitions.
+    │                               @PreDestroy closes all clients. Protected createStdioClient() /
+    │                               createHttpClient() enable test subclassing without real processes.
     └── McpClientAutoConfiguration  @AutoConfiguration — @ConditionalOnMissingBean registers
-                                    ExternalMcpRegistry; loaded via
+                                    ExternalMcpRegistry and @EnableConfigurationProperties
+                                    (McpHttpProperties); loaded via
                                     META-INF/spring/...AutoConfiguration.imports
 ```
+
+The HTTP transport was split out of `McpClientSupport` into three package-private top-level
+classes — `StreamableHttpMcpClient` (transport / handshake / session id / header parsing),
+`SseSupport` (SSE frame parsing), and `McpJsonSchemaParser` (inputSchema → `ToolSpecification`).
+`McpClientSupport.forHttp(name, baseUrl, timeout, headers)` constructs the
+`StreamableHttpMcpClient`; `McpClientSupport` no longer contains the HTTP client inline.
 
 ## Architecture
 
@@ -73,13 +97,14 @@ ExternalMcpRegistry (@PostConstruct init)
     │               │  initialize handshake → isAvailable()
     │               └── buildToolDefinitions() → List<ToolDefinition>
     │
-    └── createHttpClient(name, url, timeout, headers)   [if mcp.http.server.enabled=true]
-              │    ← protected; override in tests
+    └── for each enabled mcp.http.servers[N]:
+        createHttpClient(name, url, timeout, headers)   ← protected; override in tests
               └── McpClientSupport.forHttp(name, url, timeout, headers)
-                      │  StreamableHttpMcpClient (custom HTTP/1.1 JSON-RPC impl)
+                      │  new StreamableHttpMcpClient (custom HTTP/1.1 JSON-RPC impl)
                       │  parseHeaders(headers) → extra auth headers on every request
+                      │  Accept: application/json, text/event-stream (handles plain JSON + SSE)
                       │  POST /mcp initialize → Mcp-Session-Id header
-                      │  POST /mcp tools/list → ToolSpecification list
+                      │  POST /mcp tools/list → McpJsonSchemaParser → ToolSpecification list
                       └── buildToolDefinitions() → List<ToolDefinition>
 
 ToolDefinition (per tool)
@@ -134,9 +159,13 @@ mcp.http.servers[1].headers[0]=X-API-Key: my-secret-key
 
 ## Testing approach
 
-- **No real subprocesses** — `ExternalMcpRegistry.createStdioClient()` is `protected`
-  so tests subclass the registry and return a mock `McpClientSupport` instead of
-  launching a JAR.
+- **No real subprocesses** — `ExternalMcpRegistry.createStdioClient()` and
+  `createHttpClient()` are `protected` so tests subclass the registry and return a mock
+  `McpClientSupport` instead of launching a JAR or opening a real socket.
+- **HTTP transport against a real local server** — `McpClientSupportHttpTest` stands up an
+  in-process `com.sun.net.httpserver.HttpServer` to exercise `StreamableHttpMcpClient`,
+  `SseSupport`, and `McpJsonSchemaParser` (both plain-JSON and SSE responses, session id,
+  auth headers, error paths).
 - **`ReflectionTestUtils`** — used to inject `@Value` fields (`toolTimeoutSeconds`,
   `clientVersion`) and the `resourceResolver` into the registry without starting a Spring
   context.
@@ -146,7 +175,8 @@ mcp.http.servers[1].headers[0]=X-API-Key: my-secret-key
 - **Reflection** — `McpClientSupport`'s package-private constructor is accessed via
   `getDeclaredConstructor(...).setAccessible(true)` to build available/unavailable
   instances for testing without going through the full stdio handshake.
-- **Coverage target** — Jacoco ≥ 95% instruction coverage; enforced by `check` task.
+- **Coverage gate** — Jacoco `jacocoTestCoverageVerification` enforces **LINE ≥ 0.95 AND
+  BRANCH ≥ 0.95**, wired into the `check` task. Current actuals ≈ 0.963 line / 0.964 branch.
 
 ## Rebuilding after changes
 

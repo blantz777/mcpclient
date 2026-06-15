@@ -155,6 +155,18 @@ public final class ToolDefinition {
     return new ToolDefinition(name, description, parameters, matcher, executor, false);
   }
 
+  /**
+   * Convenience factory that also sets the {@code needsNarration} flag.
+   *
+   * @param name the MCP tool identifier; must not be {@code null}
+   * @param description description shown to the LLM in {@code tools/list}; must not be {@code null}
+   * @param parameters list of {@link ToolParameter} instances for the {@code inputSchema}
+   * @param matcher predicate deciding whether a prompt should invoke this tool
+   * @param executor implementation that performs the tool's work
+   * @param needsNarration {@code true} if the result should be narrated by an LLM before returning;
+   *     {@code false} to pass the result through verbatim
+   * @return a new {@code ToolDefinition} with the given components
+   */
   public static ToolDefinition of(
       final String name,
       final String description,

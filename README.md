@@ -24,7 +24,7 @@ com.lantz:mcpclient:1.0.0
 ## Build & publish
 
 ```bash
-./gradlew build                  # compile, test, Jacoco coverage check (≥ 95%)
+./gradlew build                  # compile, test, Jacoco coverage check (LINE ≥ 0.95 AND BRANCH ≥ 0.95)
 ./gradlew publishToMavenLocal    # install com.lantz:mcpclient:1.0.0 to ~/.m2
 ./gradlew jacocoTestReport       # HTML coverage → build/reports/jacoco/test/html/
 ```
@@ -60,12 +60,22 @@ src/main/java/
 │
 └── com/lantz/mcpclient/
     ├── McpClientSupport.java       Connects to one MCP server (stdio or HTTP); calls listTools()
-    │                               and executeAsContent(); wraps LangChain4j McpClient
+    │                               and executeAsContent(). For stdio it wraps a LangChain4j
+    │                               DefaultMcpClient; for HTTP it wraps StreamableHttpMcpClient.
+    ├── StreamableHttpMcpClient.java  package-private McpClient implementing the Streamable HTTP
+    │                               transport: initialize handshake, POST /mcp JSON-RPC,
+    │                               Mcp-Session-Id capture, "Name: Value" header parsing.
+    ├── SseSupport.java             package-private — parses SSE (text/event-stream) frames into
+    │                               the embedded JSON-RPC message.
+    ├── McpJsonSchemaParser.java    package-private — converts an MCP tool inputSchema into a
+    │                               LangChain4j ToolSpecification.
+    ├── McpHttpProperties.java      @ConfigurationProperties("mcp.http") binding mcp.http.servers[*]
     ├── ExternalMcpRegistry.java    Spring @Component — scans classpath:/mcp/*.jar at startup,
-    │                               launches each as a stdio subprocess, aggregates ToolDefinitions
+    │                               launches each as a stdio subprocess, connects each configured
+    │                               HTTP server, and aggregates ToolDefinitions
     └── McpClientAutoConfiguration  @AutoConfiguration — registers ExternalMcpRegistry as a bean
-                                    when none is already present; loaded via
-                                    META-INF/spring/...AutoConfiguration.imports
+                                    when none is already present and enables McpHttpProperties;
+                                    loaded via META-INF/spring/...AutoConfiguration.imports
 ```
 
 ## Standalone usage (without mcpserver)
@@ -123,19 +133,27 @@ ArrayNode result = tool.executeTool(args, "session-key");
 
 **Adding an HTTP-based MCP server:**
 
-`McpClientSupport.forHttp()` connects to a server exposed over HTTP instead of launching
-a subprocess:
+Configure HTTP MCP servers declaratively under `mcp.http.servers[*]` (bound by
+`McpHttpProperties`); `ExternalMcpRegistry` connects each enabled entry at startup:
+
+```properties
+mcp.http.servers[0].name=mcpsample
+mcp.http.servers[0].url=http://10.0.1.99:8080
+mcp.http.servers[0].timeout-seconds=30
+mcp.http.servers[0].headers[0]=Authorization: Bearer ghp_xxx
+```
+
+The base `url` has `/mcp` appended automatically if absent. To connect a server
+programmatically instead, `McpClientSupport.forHttp()` takes the base URL as a `String`
+and per-request auth headers as a `List<String>` of `"Name: Value"` lines:
 
 ```java
-@PostConstruct
-void addHttpServer() {
-    McpClientSupport client = McpClientSupport.forHttp(
-            "my-server",
-            URI.create("http://10.0.1.99:8080/mcp"),
-            Duration.ofSeconds(30),
-            "1.0.0");
-    // Register tools from the client into your own list...
-}
+McpClientSupport client = McpClientSupport.forHttp(
+        "my-server",
+        "http://10.0.1.99:8080",
+        Duration.ofSeconds(30),
+        List.of("Authorization: Bearer ghp_xxx"));
+// Register tools from the client into your own list...
 ```
 
 **Tuning via application properties:**
@@ -144,6 +162,15 @@ void addHttpServer() {
 |---|---|---|
 | `mcp.external.tool-timeout-seconds` | `90` | Per-tool-call timeout for all external tools |
 | `mcp.server.version` | `1.0.0` | Version string reported during MCP `initialize` handshake |
+| `mcp.http.servers[N].name` | `http-mcp-server` | Display name for logs / tool routing |
+| `mcp.http.servers[N].url` | `""` (required) | Base URL, e.g. `http://host:8080`; `/mcp` is appended if absent. Blank entries are skipped |
+| `mcp.http.servers[N].enabled` | `true` | Set `false` to skip this server without removing it |
+| `mcp.http.servers[N].timeout-seconds` | _(inherits `mcp.external.tool-timeout-seconds`)_ | Per-server tool-call timeout override |
+| `mcp.http.servers[N].headers[M]` | _(empty)_ | `Name: Value` auth headers sent on every request (e.g. `Authorization: Bearer <token>`, `X-API-Key: secret`). Blank/malformed entries ignored |
+
+External HTTP MCP servers are bound by the `McpHttpProperties`
+(`@ConfigurationProperties("mcp.http")`) class as an indexed list; any number can be
+configured by index.
 
 ## Usage with mcpserver
 
@@ -207,13 +234,13 @@ application-specific and should be moved to the consuming application. See `TODO
 ```
 mcpclient
   ├── ExternalMcpRegistry (@Component / @AutoConfiguration bean)
-  │       │  scans classpath:/mcp/*.jar at startup
-  │       │  extracts each JAR to a temp file
-  │       │  launches via McpClientSupport.forStdio()
+  │       │  scans classpath:/mcp/*.jar at startup → McpClientSupport.forStdio()
+  │       │  connects each enabled mcp.http.servers[*] → McpClientSupport.forHttp()
   │       └─ aggregates List<ToolDefinition> from all live clients
   │
   └── McpClientSupport (one per external server)
-          │  wraps LangChain4j DefaultMcpClient (StdioMcpTransport or HttpMcpTransport)
+          │  stdio: wraps LangChain4j DefaultMcpClient + StdioMcpTransport
+          │  http:  wraps StreamableHttpMcpClient (+ SseSupport, McpJsonSchemaParser)
           │  calls listTools() → converts ToolSpecification → ToolDefinition
           └─ calls executeTool() → tools/call → returns ArrayNode content blocks
 
@@ -226,9 +253,11 @@ mcpclient
 
 ```bash
 ./gradlew test                              # runs all unit tests
-./gradlew jacocoTestCoverageVerification    # enforces ≥ 95% instruction coverage
+./gradlew jacocoTestCoverageVerification    # enforces LINE ≥ 0.95 AND BRANCH ≥ 0.95
 ```
 
 Tests use Mockito and reflection to exercise all paths without launching real MCP
 subprocesses. A minimal `src/test/resources/mcp/dummy.jar` stands in for a real MCP
-server JAR so that classpath-scanning paths are exercised in CI.
+server JAR so that classpath-scanning paths are exercised in CI. The HTTP transport is
+tested against an in-process `com.sun.net.httpserver.HttpServer` covering both plain-JSON
+and SSE responses. Current coverage is ≈ 0.963 line / 0.964 branch.

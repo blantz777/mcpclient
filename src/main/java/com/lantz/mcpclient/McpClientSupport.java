@@ -359,7 +359,7 @@ public final class McpClientSupport implements AutoCloseable {
     final String toolName = spec.name();
 
     return ToolDefinition.of(
-        toolName, desc, params, pred, (args, key) -> executeAsContent(toolName, args));
+        toolName, desc, params, pred, (args, key) -> executeAsContent(toolName, args), name);
   }
 
   /**

@@ -66,27 +66,25 @@ class ToolDefinitionTest {
 
   @Test
   void constructor_nullName_throws() {
-    assertThatThrownBy(
-            () -> new ToolDefinition(null, "d", List.of(), p -> false, (a, k) -> null, false))
+    assertThatThrownBy(() -> new ToolDefinition(null, "d", List.of(), p -> false, (a, k) -> null))
         .isInstanceOf(NullPointerException.class);
   }
 
   @Test
   void constructor_nullDescription_throws() {
-    assertThatThrownBy(
-            () -> new ToolDefinition("n", null, List.of(), p -> false, (a, k) -> null, false))
+    assertThatThrownBy(() -> new ToolDefinition("n", null, List.of(), p -> false, (a, k) -> null))
         .isInstanceOf(NullPointerException.class);
   }
 
   @Test
   void constructor_nullExecutor_throws() {
-    assertThatThrownBy(() -> new ToolDefinition("n", "d", List.of(), p -> false, null, false))
+    assertThatThrownBy(() -> new ToolDefinition("n", "d", List.of(), p -> false, null))
         .isInstanceOf(NullPointerException.class);
   }
 
   @Test
   void constructor_nullMatcher_throws() {
-    assertThatThrownBy(() -> new ToolDefinition("n", "d", List.of(), null, (a, k) -> null, false))
+    assertThatThrownBy(() -> new ToolDefinition("n", "d", List.of(), null, (a, k) -> null))
         .isInstanceOf(NullPointerException.class);
   }
 

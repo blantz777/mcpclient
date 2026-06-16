@@ -32,17 +32,17 @@ import java.util.function.Predicate;
  * )
  * </pre>
  */
-public final class ToolDefinition {
+public class ToolDefinition {
 
   private final String name;
   private final String description;
   private final List<ToolParameter> parameters;
   private final Predicate<String> matcher;
   private final ToolExecutor executor;
-  private final boolean needsNarration;
+  private final String source;
 
   /**
-   * Creates a fully configured tool definition.
+   * Creates a fully configured tool definition with an explicit source identifier.
    *
    * @param name the MCP tool identifier; must not be {@code null}
    * @param description human-readable description shown to the LLM in {@code tools/list}; must not
@@ -52,8 +52,7 @@ public final class ToolDefinition {
    * @param matcher predicate that returns {@code true} when a natural-language prompt warrants
    *     calling this tool
    * @param executor implementation that performs the tool's work; must not be {@code null}
-   * @param needsNarration {@code true} if the tool result should be narrated by an LLM before being
-   *     returned to the client; {@code false} to pass the result through verbatim
+   * @param source identifier of the MCP server or system that owns this tool; never {@code null}
    */
   public ToolDefinition(
       final String name,
@@ -61,13 +60,34 @@ public final class ToolDefinition {
       final List<ToolParameter> parameters,
       final Predicate<String> matcher,
       final ToolExecutor executor,
-      final boolean needsNarration) {
+      final String source) {
     this.name = Objects.requireNonNull(name, "name");
     this.description = Objects.requireNonNull(description, "description");
     this.parameters = List.copyOf(parameters);
     this.matcher = Objects.requireNonNull(matcher, "matcher");
     this.executor = Objects.requireNonNull(executor, "executor");
-    this.needsNarration = needsNarration;
+    this.source = Objects.requireNonNull(source, "source");
+  }
+
+  /**
+   * Creates a tool definition with {@code source} defaulting to {@code "internal"}.
+   *
+   * @param name the MCP tool identifier; must not be {@code null}
+   * @param description human-readable description shown to the LLM in {@code tools/list}; must not
+   *     be {@code null}
+   * @param parameters ordered list of {@link ToolParameter} instances; pass an empty list if the
+   *     tool takes no arguments
+   * @param matcher predicate that returns {@code true} when a natural-language prompt warrants
+   *     calling this tool
+   * @param executor implementation that performs the tool's work; must not be {@code null}
+   */
+  public ToolDefinition(
+      final String name,
+      final String description,
+      final List<ToolParameter> parameters,
+      final Predicate<String> matcher,
+      final ToolExecutor executor) {
+    this(name, description, parameters, matcher, executor, "internal");
   }
 
   // ── Accessors ─────────────────────────────────────────────────────────────
@@ -103,10 +123,41 @@ public final class ToolDefinition {
    * Returns {@code true} if the tool result should be narrated by an LLM before being returned to
    * the client. Returns {@code false} if the result should be passed through verbatim.
    *
+   * <p>The base implementation always returns {@code false}. Subclasses may override this to carry
+   * an application-specific narration flag (e.g. {@code ClusterToolDefinition}).
+   *
    * @return whether narration is needed
    */
   public boolean needsNarration() {
-    return needsNarration;
+    return false;
+  }
+
+  // ── Protected accessors for subclasses ───────────────────────────────────
+
+  /**
+   * Returns the prompt-matching predicate. Exposed for subclasses and utilities that need to
+   * copy-construct (e.g. when implementing a {@code withXxx} copy-with-change pattern).
+   */
+  public Predicate<String> matcher() {
+    return matcher;
+  }
+
+  /**
+   * Returns the tool executor. Exposed for subclasses and utilities that need to copy-construct.
+   */
+  public ToolExecutor executor() {
+    return executor;
+  }
+
+  /**
+   * Returns the identifier of the MCP server or system that owns this tool (e.g. the server name
+   * passed to {@code McpClientSupport.forStdio} / {@code forHttp}, or {@code "internal"} for tools
+   * defined directly by the application).
+   *
+   * @return the source identifier; never {@code null}
+   */
+  public String source() {
+    return source;
   }
 
   // ── Runtime ───────────────────────────────────────────────────────────────
@@ -152,19 +203,18 @@ public final class ToolDefinition {
       final List<ToolParameter> parameters,
       final Predicate<String> matcher,
       final ToolExecutor executor) {
-    return new ToolDefinition(name, description, parameters, matcher, executor, false);
+    return new ToolDefinition(name, description, parameters, matcher, executor);
   }
 
   /**
-   * Convenience factory that also sets the {@code needsNarration} flag.
+   * Convenience factory that includes an explicit {@code source} identifier.
    *
    * @param name the MCP tool identifier; must not be {@code null}
    * @param description description shown to the LLM in {@code tools/list}; must not be {@code null}
    * @param parameters list of {@link ToolParameter} instances for the {@code inputSchema}
    * @param matcher predicate deciding whether a prompt should invoke this tool
    * @param executor implementation that performs the tool's work
-   * @param needsNarration {@code true} if the result should be narrated by an LLM before returning;
-   *     {@code false} to pass the result through verbatim
+   * @param source identifier of the MCP server or system that owns this tool
    * @return a new {@code ToolDefinition} with the given components
    */
   public static ToolDefinition of(
@@ -173,19 +223,7 @@ public final class ToolDefinition {
       final List<ToolParameter> parameters,
       final Predicate<String> matcher,
       final ToolExecutor executor,
-      final boolean needsNarration) {
-    return new ToolDefinition(name, description, parameters, matcher, executor, needsNarration);
-  }
-
-  /**
-   * Returns a copy of this definition with {@code needsNarration} set to the given value. All other
-   * fields are unchanged. Useful for post-processing externally loaded tool definitions (e.g. from
-   * an MCP server) where the narration flag cannot be carried over the wire.
-   *
-   * @param narration the desired narration flag
-   * @return a new {@code ToolDefinition} identical to this one except for {@code needsNarration}
-   */
-  public ToolDefinition withNarration(final boolean narration) {
-    return new ToolDefinition(name, description, parameters, matcher, executor, narration);
+      final String source) {
+    return new ToolDefinition(name, description, parameters, matcher, executor, source);
   }
 }

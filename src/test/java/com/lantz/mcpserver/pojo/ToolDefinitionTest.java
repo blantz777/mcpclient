@@ -34,6 +34,21 @@ class ToolDefinitionTest {
     assertThat(p.toString()).contains("myParam", "my desc");
   }
 
+  @Test
+  void parameter_twoArgConstructor_defaultsToNotOptional() {
+    var p = new ToolParameter("prompt", "Image description");
+    assertThat(p.optional()).isFalse();
+  }
+
+  @Test
+  void parameter_threeArgConstructor_setsOptionalFlag() {
+    var required = new ToolParameter("prompt", "Image description", false);
+    var optional = new ToolParameter("name", "The name to greet", true);
+    assertAll(
+        () -> assertThat(required.optional()).isFalse(),
+        () -> assertThat(optional.optional()).isTrue());
+  }
+
   // ── ToolDefinition.of() factory ───────────────────────────────────────────
 
   @Test

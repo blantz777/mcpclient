@@ -122,6 +122,64 @@ class McpClientSupportTest {
                 .isEqualTo("The city name"));
   }
 
+  @Test
+  void buildToolDefinitions_paramInRequiredListIsNotOptional() throws Exception {
+    var schema =
+        JsonObjectSchema.builder()
+            .addStringProperty("city", "The city name")
+            .required("city")
+            .build();
+    ToolSpecification spec =
+        ToolSpecification.builder()
+            .name("get_weather")
+            .description("Get weather")
+            .parameters(schema)
+            .build();
+    when(mockClient.listTools()).thenReturn(List.of(spec));
+
+    var tools = available("s").buildToolDefinitions();
+    assertThat(tools.getFirst().parameters().getFirst().optional()).isFalse();
+  }
+
+  @Test
+  void buildToolDefinitions_paramNotInRequiredListIsOptional() throws Exception {
+    var schema =
+        JsonObjectSchema.builder()
+            .addStringProperty("city", "The city name")
+            .addStringProperty("units", "Units system")
+            .required("city")
+            .build();
+    ToolSpecification spec =
+        ToolSpecification.builder()
+            .name("get_weather")
+            .description("Get weather")
+            .parameters(schema)
+            .build();
+    when(mockClient.listTools()).thenReturn(List.of(spec));
+
+    var params = available("s").buildToolDefinitions().getFirst().parameters();
+    var city = params.stream().filter(p -> p.name().equals("city")).findFirst().orElseThrow();
+    var units = params.stream().filter(p -> p.name().equals("units")).findFirst().orElseThrow();
+    assertAll(
+        () -> assertThat(city.optional()).isFalse(), () -> assertThat(units.optional()).isTrue());
+  }
+
+  @Test
+  void buildToolDefinitions_noRequiredListMeansEveryParamIsOptional() throws Exception {
+    // JSON Schema semantics: an absent `required` array means nothing is mandated.
+    var schema = JsonObjectSchema.builder().addStringProperty("city", "The city name").build();
+    ToolSpecification spec =
+        ToolSpecification.builder()
+            .name("get_weather")
+            .description("Get weather")
+            .parameters(schema)
+            .build();
+    when(mockClient.listTools()).thenReturn(List.of(spec));
+
+    var tools = available("s").buildToolDefinitions();
+    assertThat(tools.getFirst().parameters().getFirst().optional()).isTrue();
+  }
+
   // ── executeAsContent() ────────────────────────────────────────────────────
 
   @Test

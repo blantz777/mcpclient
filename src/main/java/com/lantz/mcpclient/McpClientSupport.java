@@ -60,7 +60,8 @@ import org.slf4j.LoggerFactory;
  *
  * <ul>
  *   <li>Name and description come directly from the server's tool spec.
- *   <li>Parameters are extracted from {@link ToolSpecification#parameters()} properties.
+ *   <li>Parameters are extracted from {@link ToolSpecification#parameters()} properties, with
+ *       optionality preserved from the schema's {@code required} array.
  *   <li>The {@code hasTool} predicate is auto-derived from significant words in the tool name (e.g.
  *       {@code get_weather_forecast} → prompts containing "weather" or "forecast" trigger the
  *       tool).
@@ -368,7 +369,11 @@ public final class McpClientSupport implements AutoCloseable {
    * <p>Uses {@link ToolSpecification#parameters()} which returns a {@link JsonObjectSchema}. Each
    * entry in {@code properties()} is a {@link JsonSchemaElement} subtype; the description is read
    * via a pattern switch since {@code JsonSchemaElement} itself does not declare a {@code
-   * description()} method.
+   * description()} method. A property not present in {@link JsonObjectSchema#required()} is marked
+   * {@link ToolParameter#optional()} — both transports (the stdio path via langchain4j-mcp's own
+   * schema parsing, and the HTTP path via {@link McpJsonSchemaParser}) populate {@code required()}
+   * from the remote server's raw {@code inputSchema.required} array, so this reflects the external
+   * tool's real optionality rather than assuming every parameter is mandatory.
    *
    * @param spec the tool specification from the remote server
    * @return an unmodifiable list of parameters; empty if the spec has no schema
@@ -379,11 +384,12 @@ public final class McpClientSupport implements AutoCloseable {
     if (schema == null || schema.properties() == null) {
       result = List.of();
     } else {
+      final List<String> required = schema.required() != null ? schema.required() : List.of();
       final List<ToolParameter> mutable = new ArrayList<>();
       for (final Map.Entry<String, JsonSchemaElement> entry : schema.properties().entrySet()) {
         final String name = entry.getKey();
         final String desc = descriptionOf(entry.getValue());
-        mutable.add(new ToolParameter(name, desc != null ? desc : ""));
+        mutable.add(new ToolParameter(name, desc != null ? desc : "", !required.contains(name)));
       }
       result = List.copyOf(mutable);
     }

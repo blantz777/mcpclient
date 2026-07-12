@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.*;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.mockito.Mockito.*;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.lantz.mcpserver.pojo.ToolDefinition;
 import dev.langchain4j.agent.tool.ToolSpecification;
@@ -17,6 +16,7 @@ import dev.langchain4j.model.chat.request.json.JsonNumberSchema;
 import dev.langchain4j.model.chat.request.json.JsonObjectSchema;
 import dev.langchain4j.model.chat.request.json.JsonSchemaElement;
 import dev.langchain4j.model.chat.request.json.JsonStringSchema;
+import dev.langchain4j.service.tool.ToolExecutionResult;
 import java.io.IOException;
 import java.lang.reflect.Constructor;
 import java.nio.file.Path;
@@ -190,7 +190,8 @@ class McpClientSupportTest {
 
   @Test
   void executeAsContent_returnsTextContentOnSuccess() throws Exception {
-    when(mockClient.executeTool(any())).thenReturn("the result");
+    when(mockClient.executeTool(any()))
+        .thenReturn(ToolExecutionResult.builder().resultText("the result").build());
     var result = available("s").executeAsContent("my_tool", F.objectNode());
     assertAll(
         () -> assertThat(result.get(0).path("type").asText()).isEqualTo("text"),
@@ -390,7 +391,13 @@ class McpClientSupportTest {
   @Test
   void buildToolDefinitions_unknownSchemaTypeReturnsEmptyDescription() throws Exception {
     // Custom JsonSchemaElement subtype hits the default branch in descriptionOf()
-    JsonSchemaElement unknown = new JsonSchemaElement() {};
+    JsonSchemaElement unknown =
+        new JsonSchemaElement() {
+          @Override
+          public String description() {
+            return null;
+          }
+        };
     var schema = JsonObjectSchema.builder().addProperty("x", unknown).build();
     ToolSpecification spec =
         ToolSpecification.builder()
@@ -416,7 +423,8 @@ class McpClientSupportTest {
 
   @Test
   void toolDefinition_executorDelegatesBackToExecuteAsContent() throws Exception {
-    when(mockClient.executeTool(any())).thenReturn("content from server");
+    when(mockClient.executeTool(any()))
+        .thenReturn(ToolExecutionResult.builder().resultText("content from server").build());
     ToolSpecification spec = ToolSpecification.builder().name("my_tool").description("d").build();
     when(mockClient.listTools()).thenReturn(List.of(spec));
 
@@ -526,14 +534,13 @@ class McpClientSupportTest {
 
   @Test
   void parseHeaders_nullYieldsEmptyMap() {
-    assertThat(StreamableHttpMcpClient.parseHeaders(null)).isEmpty();
+    assertThat(McpClientSupport.parseHeaders(null)).isEmpty();
   }
 
   @Test
   void parseHeaders_parsesNameAndValueTrimmingWhitespace() {
     var headers =
-        StreamableHttpMcpClient.parseHeaders(
-            List.of("X-API-Key:  secret ", "Authorization:Bearer t"));
+        McpClientSupport.parseHeaders(List.of("X-API-Key:  secret ", "Authorization:Bearer t"));
     assertAll(
         () -> assertThat(headers).hasSize(2),
         () -> assertThat(headers.get("X-API-Key")).isEqualTo("secret"),
@@ -542,14 +549,14 @@ class McpClientSupportTest {
 
   @Test
   void parseHeaders_valueMayContainColons() {
-    var headers = StreamableHttpMcpClient.parseHeaders(List.of("X-Url: http://host:8080/path"));
+    var headers = McpClientSupport.parseHeaders(List.of("X-Url: http://host:8080/path"));
     assertThat(headers.get("X-Url")).isEqualTo("http://host:8080/path");
   }
 
   @Test
   void parseHeaders_skipsBlankNullAndMalformedEntries() {
     var headers =
-        StreamableHttpMcpClient.parseHeaders(
+        McpClientSupport.parseHeaders(
             java.util.Arrays.asList("", "   ", null, "no-colon-here", ": blank-name", "Good: v"));
     assertAll(
         () -> assertThat(headers).hasSize(1), () -> assertThat(headers.get("Good")).isEqualTo("v"));
@@ -557,49 +564,9 @@ class McpClientSupportTest {
 
   @Test
   void parseHeaders_laterEntryOverridesEarlierSameName() {
-    var headers = StreamableHttpMcpClient.parseHeaders(List.of("X-Key: first", "X-Key: second"));
+    var headers = McpClientSupport.parseHeaders(List.of("X-Key: first", "X-Key: second"));
     assertAll(
         () -> assertThat(headers).hasSize(1),
         () -> assertThat(headers.get("X-Key")).isEqualTo("second"));
-  }
-
-  // ── extractSseJson() ──────────────────────────────────────────────────────
-
-  private static final ObjectMapper M = new ObjectMapper();
-
-  @Test
-  void extractSseJson_singleEvent_returnsEmbeddedJson() throws Exception {
-    String sse = "event: message\ndata: {\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{}}\n\n";
-    assertThat(M.readTree(SseSupport.extractSseJson(sse)).path("id").asInt()).isEqualTo(1);
-  }
-
-  @Test
-  void extractSseJson_multiLineDataConcatenatedWithNewline() throws Exception {
-    String sse = "data: {\"jsonrpc\":\"2.0\",\ndata: \"id\":7}\n\n";
-    assertThat(M.readTree(SseSupport.extractSseJson(sse)).path("id").asInt()).isEqualTo(7);
-  }
-
-  @Test
-  void extractSseJson_crlfLineEndingsStripped() throws Exception {
-    String sse = "event: message\r\ndata: {\"id\":3}\r\n\r\n";
-    assertThat(M.readTree(SseSupport.extractSseJson(sse)).path("id").asInt()).isEqualTo(3);
-  }
-
-  @Test
-  void extractSseJson_skipsNonJsonEvent_returnsFirstValid() throws Exception {
-    String sse = "data: not json at all\n\ndata: {\"result\":{}}\n\n";
-    assertThat(M.readTree(SseSupport.extractSseJson(sse)).has("result")).isTrue();
-  }
-
-  @Test
-  void extractSseJson_validJsonButNotJsonRpc_returnsBodyUnchanged() {
-    String sse = "data: {\"foo\":1}\n\n"; // no jsonrpc/result/error/id keys
-    assertThat(SseSupport.extractSseJson(sse)).isEqualTo(sse);
-  }
-
-  @Test
-  void extractSseJson_noDataLines_returnsBodyUnchanged() {
-    String sse = ": just a comment\n\n";
-    assertThat(SseSupport.extractSseJson(sse)).isEqualTo(sse);
   }
 }

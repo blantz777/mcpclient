@@ -11,6 +11,7 @@ import dev.langchain4j.agent.tool.ToolSpecification;
 import dev.langchain4j.mcp.client.DefaultMcpClient;
 import dev.langchain4j.mcp.client.McpClient;
 import dev.langchain4j.mcp.client.transport.McpTransport;
+import dev.langchain4j.mcp.client.transport.http.StreamableHttpMcpTransport;
 import dev.langchain4j.mcp.client.transport.stdio.StdioMcpTransport;
 import dev.langchain4j.model.chat.request.json.JsonArraySchema;
 import dev.langchain4j.model.chat.request.json.JsonBooleanSchema;
@@ -20,6 +21,7 @@ import dev.langchain4j.model.chat.request.json.JsonNumberSchema;
 import dev.langchain4j.model.chat.request.json.JsonObjectSchema;
 import dev.langchain4j.model.chat.request.json.JsonSchemaElement;
 import dev.langchain4j.model.chat.request.json.JsonStringSchema;
+import dev.langchain4j.service.tool.ToolExecutionResult;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -28,6 +30,7 @@ import java.nio.file.StandardCopyOption;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -72,7 +75,7 @@ import org.slf4j.LoggerFactory;
  * Instances are created by the static factories. Callers must invoke {@link #close()} when done
  * (managed automatically by {@link ExternalMcpRegistry} via {@code @PreDestroy}).
  *
- * <p>The HTTP transport itself lives in {@link StreamableHttpMcpClient}.
+ * <p>The HTTP transport is LangChain4j's own {@link StreamableHttpMcpTransport}.
  */
 public final class McpClientSupport implements AutoCloseable {
 
@@ -170,7 +173,22 @@ public final class McpClientSupport implements AutoCloseable {
   public static McpClientSupport forHttp(
       final String name, final String baseUrl, final Duration timeout, final List<String> headers) {
     try {
-      final McpClient client = new StreamableHttpMcpClient(baseUrl, timeout, headers);
+      final String mcpUrl = baseUrl.endsWith("/mcp") ? baseUrl : baseUrl + "/mcp";
+      final McpTransport transport =
+          new StreamableHttpMcpTransport.Builder()
+              .url(mcpUrl)
+              .customHeaders(parseHeaders(headers))
+              .timeout(timeout)
+              .build();
+
+      final McpClient client =
+          new DefaultMcpClient.Builder()
+              .transport(transport)
+              .clientName("mcpclient")
+              .clientVersion("1.0.0")
+              .toolExecutionTimeout(timeout)
+              .build();
+
       final List<ToolSpecification> tools = client.listTools();
       log.info(
           "McpClientSupport[{}]: connected via HTTP, tools={}",
@@ -178,7 +196,7 @@ public final class McpClientSupport implements AutoCloseable {
           tools.stream().map(ToolSpecification::name).toList());
       return new McpClientSupport(name, client, true);
     } catch (Exception e) {
-      log.warn("McpClientSupport[{}]: HTTP connection failed — {}", name, e.getMessage());
+      log.warn("McpClientSupport[{}]: HTTP connection failed — {}", name, e.getMessage(), e);
       return new McpClientSupport(name, null, false);
     }
   }
@@ -255,13 +273,14 @@ public final class McpClientSupport implements AutoCloseable {
       final String argsJson = MAPPER.writeValueAsString(arguments);
       log.info("McpClientSupport[{}]: calling tool='{}' args={}", name, toolName, argsJson);
 
-      final String result =
+      final ToolExecutionResult executionResult =
           client.executeTool(
               ToolExecutionRequest.builder()
                   .id(UUID.randomUUID().toString())
                   .name(toolName)
                   .arguments(argsJson)
                   .build());
+      final String result = executionResult != null ? executionResult.resultText() : null;
 
       log.info(
           "McpClientSupport[{}]: tool='{}' returned {} chars",
@@ -331,6 +350,40 @@ public final class McpClientSupport implements AutoCloseable {
   }
 
   // ── Helpers ───────────────────────────────────────────────────────────────
+
+  /**
+   * Parses a list of {@code "Name: Value"} header strings into an ordered name→value map, for
+   * {@link StreamableHttpMcpTransport.Builder#customHeaders(Map)}.
+   *
+   * <p>Each entry is split on its first {@code ':'}; the name and value are trimmed. Entries that
+   * are {@code null}, blank, or lack a {@code ':'} (or have a blank name) are skipped with a
+   * warning. Later entries with the same name override earlier ones. A {@code null} input yields an
+   * empty map.
+   *
+   * @param headers raw header lines, e.g. {@code ["X-API-Key: secret", "Authorization: Bearer x"]}
+   * @return an insertion-ordered map of header name to value; never {@code null}
+   */
+  static Map<String, String> parseHeaders(final List<String> headers) {
+    final Map<String, String> result = new LinkedHashMap<>();
+    for (final String raw : headers == null ? List.<String>of() : headers) {
+      if (raw == null || raw.isBlank()) {
+        continue;
+      }
+      final int colon = raw.indexOf(':');
+      if (colon < 0) {
+        log.warn("McpClientSupport: ignoring malformed header (no ':'): {}", raw);
+        continue;
+      }
+      final String key = raw.substring(0, colon).trim();
+      final String value = raw.substring(colon + 1).trim();
+      if (key.isEmpty()) {
+        log.warn("McpClientSupport: ignoring header with blank name: {}", raw);
+        continue;
+      }
+      result.put(key, value);
+    }
+    return result;
+  }
 
   /**
    * Extracts a JAR resource from the classpath to a temporary file so it can be launched as a

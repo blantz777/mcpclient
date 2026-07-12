@@ -43,9 +43,9 @@ group = 'com.lantz'
 version = '1.0.0'
 
 java {
-    toolchain {
-        languageVersion = JavaLanguageVersion.of(21)
-    }
+//    toolchain {
+//        languageVersion = JavaLanguageVersion.of(21)
+//    }
     sourceCompatibility = JavaVersion.VERSION_21
     targetCompatibility = JavaVersion.VERSION_21
     withSourcesJar()
@@ -62,7 +62,7 @@ ext {
     jacksonVersion     = '2.18.3'
     slf4jVersion       = '2.0.16'
     jakartaVersion     = '2.1.1'
-    langchain4jVersion = '1.0.0-beta1'
+    langchain4jVersion = '1.17.2-beta27'
     junitVersion       = '5.11.4'
     mockitoVersion     = '5.14.2'
 }

@@ -137,6 +137,8 @@ public class ToolDefinition {
   /**
    * Returns the prompt-matching predicate. Exposed for subclasses and utilities that need to
    * copy-construct (e.g. when implementing a {@code withXxx} copy-with-change pattern).
+   *
+   * @return the prompt-matching predicate
    */
   public Predicate<String> matcher() {
     return matcher;
@@ -144,6 +146,8 @@ public class ToolDefinition {
 
   /**
    * Returns the tool executor. Exposed for subclasses and utilities that need to copy-construct.
+   *
+   * @return the tool executor
    */
   public ToolExecutor executor() {
     return executor;

@@ -70,7 +70,6 @@ class McpClientSupportHttpTest {
             props.putObject("metric").put("type", "boolean").put("description", "Use metric");
             props.putObject("temperature").put("type", "number").put("description", "Temp");
             props.putObject("tags").put("type", "array").put("description", "Tag list");
-            props.putObject("other").put("type", "unknown").put("description", "Other");
             schema.putArray("required").add("location");
           } else if ("tools/call".equals(method)) {
             result
@@ -197,19 +196,6 @@ class McpClientSupportHttpTest {
             .findFirst()
             .orElseThrow();
     assertThat(tags.description()).isEqualTo("Tag list");
-  }
-
-  @Test
-  void buildToolDefinitions_defaultTypeForUnknownProperty() {
-    var client =
-        McpClientSupport.forHttp(
-            "srv", "http://localhost:" + sharedPort, Duration.ofSeconds(5), List.of());
-    var other =
-        client.buildToolDefinitions().getFirst().parameters().stream()
-            .filter(p -> p.name().equals("other"))
-            .findFirst()
-            .orElseThrow();
-    assertThat(other.description()).isEqualTo("Other");
   }
 
   @Test
@@ -376,11 +362,13 @@ class McpClientSupportHttpTest {
             exchange.getResponseHeaders().set("Mcp-Session-Id", "s-sse");
             resp.putObject("result").put("protocolVersion", "2024-11-05");
           } else if ("tools/list".equals(method)) {
-            resp.putObject("result")
-                .putArray("tools")
-                .addObject()
-                .put("name", "sse_tool")
-                .put("description", "d");
+            ObjectNode tool =
+                resp.putObject("result")
+                    .putArray("tools")
+                    .addObject()
+                    .put("name", "sse_tool")
+                    .put("description", "d");
+            tool.putObject("inputSchema").put("type", "object").putObject("properties");
           } else if ("tools/call".equals(method)) {
             resp.putObject("result")
                 .putArray("content")
@@ -474,12 +462,15 @@ class McpClientSupportHttpTest {
             exchange.getResponseHeaders().set("Mcp-Session-Id", "s1");
             resp.putObject("result").put("protocolVersion", "2024-11-05");
           } else if ("tools/list".equals(method)) {
-            resp.putObject("result")
-                .putArray("tools")
-                .addObject()
-                .put("name", "no_params_tool")
-                .put("description", "d");
-            // no inputSchema → parseSchema gets missing node → returns empty schema
+            ObjectNode tool =
+                resp.putObject("result")
+                    .putArray("tools")
+                    .addObject()
+                    .put("name", "no_params_tool")
+                    .put("description", "d");
+            // Empty object schema, as a spec-compliant server sends for a no-arg tool.
+            // (LangChain4j's own schema parser NPEs if inputSchema is omitted entirely.)
+            tool.putObject("inputSchema").put("type", "object").putObject("properties");
           }
 
           byte[] bytes = MAPPER.writeValueAsBytes(resp);

@@ -1,0 +1,2906 @@
+{
+  "version": "1.0.0",
+  "gitCommitHash": "4edc92acad73c607c798662102ecb2dd6643edbb",
+  "generatedAt": "2026-07-31T20:26:13.770Z",
+  "files": {
+    ".ua/.understandignore": {
+      "filePath": ".ua/.understandignore",
+      "contentHash": "9f9c0c44e56d5c316713967d240c943c68b095a90a5aa29568dbf82c6389c9b4",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 67,
+      "hasStructuralAnalysis": false
+    },
+    "CLAUDE.md": {
+      "filePath": "CLAUDE.md",
+      "contentHash": "d6cc1c46aa2e9e6a7231d1116a58d2109c3ce26a910d87fb866dd442acee46cb",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 199,
+      "hasStructuralAnalysis": true
+    },
+    "README.md": {
+      "filePath": "README.md",
+      "contentHash": "9412c1c646667e0de2a263dee812cfe4b3c97f031b3b09fbe4a055747389f05c",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 264,
+      "hasStructuralAnalysis": true
+    },
+    "TODO.md": {
+      "filePath": "TODO.md",
+      "contentHash": "17b24e6c47824c67b897ee6e79381602101e7d0c5f53ed382e1e9cc1dcf1fdd8",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 46,
+      "hasStructuralAnalysis": true
+    },
+    "build.gradle": {
+      "filePath": "build.gradle",
+      "contentHash": "bf95c6524be9454c8d5d7e8e54a50197d8e7dc84c8639327bdff70cdf037b947",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 153,
+      "hasStructuralAnalysis": false
+    },
+    "gradle/wrapper/gradle-wrapper.jar": {
+      "filePath": "gradle/wrapper/gradle-wrapper.jar",
+      "contentHash": "23397ebec7143ce2ef8966e5fd817afc0f7e465d4ff9c9686608d2f72e19427c",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 163,
+      "hasStructuralAnalysis": false
+    },
+    "gradle/wrapper/gradle-wrapper.properties": {
+      "filePath": "gradle/wrapper/gradle-wrapper.properties",
+      "contentHash": "9efd7948359a68d9c80aa8d5df1717af1415c440b59d493040d3cfbd13885383",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 8,
+      "hasStructuralAnalysis": false
+    },
+    "gradlew": {
+      "filePath": "gradlew",
+      "contentHash": "fb68debc1b1acf8ec55dc0d5e5495e1dedd0bd6b61f304bee61613eeb2bd9b92",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 249,
+      "hasStructuralAnalysis": false
+    },
+    "gradlew.bat": {
+      "filePath": "gradlew.bat",
+      "contentHash": "9ca26d733ada3a45f27b2151288f54e75c9f95b287d1f82ef942ec5cc2d4f006",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 94,
+      "hasStructuralAnalysis": false
+    },
+    "pmd-ruleset.xml": {
+      "filePath": "pmd-ruleset.xml",
+      "contentHash": "e950a881d71b58ee7c527c4c0e79f3111f2fc462b2048636a1466dc8f0bd6d3d",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 71,
+      "hasStructuralAnalysis": false
+    },
+    "settings.gradle": {
+      "filePath": "settings.gradle",
+      "contentHash": "f0b16b34e80dca8f0ca4394954f495f718e6785ce0f493559cc03bca1d124dd6",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 2,
+      "hasStructuralAnalysis": false
+    },
+    "src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java": {
+      "filePath": "src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
+      "contentHash": "7dba465b219ffea3c16f90ea6b451a17a156c645c299de6e094c09d6ec9556af",
+      "functions": [
+        {
+          "name": "ExternalMcpRegistry",
+          "params": [],
+          "exported": true,
+          "lineCount": 1
+        },
+        {
+          "name": "init",
+          "params": [],
+          "returnType": "void",
+          "exported": true,
+          "lineCount": 17
+        },
+        {
+          "name": "allToolDefinitions",
+          "params": [],
+          "returnType": "List<ToolDefinition>",
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "clients",
+          "params": [],
+          "returnType": "List<McpClientSupport>",
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "buildPromptMessage",
+          "params": [
+            "tool",
+            "args"
+          ],
+          "returnType": "String",
+          "exported": true,
+          "lineCount": 7
+        },
+        {
+          "name": "closeAll",
+          "params": [],
+          "returnType": "void",
+          "exported": true,
+          "lineCount": 7
+        },
+        {
+          "name": "createStdioClient",
+          "params": [
+            "name",
+            "command",
+            "timeout",
+            "clientVersion"
+          ],
+          "returnType": "McpClientSupport",
+          "exported": false,
+          "lineCount": 7
+        },
+        {
+          "name": "createHttpClient",
+          "params": [
+            "name",
+            "baseUrl",
+            "timeout",
+            "headers"
+          ],
+          "returnType": "McpClientSupport",
+          "exported": false,
+          "lineCount": 4
+        },
+        {
+          "name": "discoverStdioClients",
+          "params": [
+            "timeout",
+            "clientVersion"
+          ],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 48
+        },
+        {
+          "name": "connectHttpServer",
+          "params": [
+            "name",
+            "baseUrl",
+            "timeout",
+            "headers"
+          ],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 24
+        },
+        {
+          "name": "jarBaseName",
+          "params": [
+            "resource"
+          ],
+          "returnType": "String",
+          "exported": false,
+          "lineCount": 10
+        }
+      ],
+      "classes": [
+        {
+          "name": "ExternalMcpRegistry",
+          "methods": [
+            "ExternalMcpRegistry",
+            "init",
+            "allToolDefinitions",
+            "clients",
+            "buildPromptMessage",
+            "closeAll",
+            "createStdioClient",
+            "createHttpClient",
+            "discoverStdioClients",
+            "connectHttpServer",
+            "jarBaseName"
+          ],
+          "properties": [
+            "log",
+            "toolTimeoutSeconds",
+            "clientVersion",
+            "httpProperties",
+            "clients",
+            "allTools",
+            "resourceResolver"
+          ],
+          "exported": true,
+          "lineCount": 260
+        }
+      ],
+      "imports": [
+        {
+          "source": "com.fasterxml.jackson.databind.JsonNode",
+          "specifiers": [
+            "JsonNode"
+          ]
+        },
+        {
+          "source": "com.lantz.mcpserver.pojo.ToolDefinition",
+          "specifiers": [
+            "ToolDefinition"
+          ]
+        },
+        {
+          "source": "jakarta.annotation.PostConstruct",
+          "specifiers": [
+            "PostConstruct"
+          ]
+        },
+        {
+          "source": "jakarta.annotation.PreDestroy",
+          "specifiers": [
+            "PreDestroy"
+          ]
+        },
+        {
+          "source": "java.io.IOException",
+          "specifiers": [
+            "IOException"
+          ]
+        },
+        {
+          "source": "java.nio.file.Path",
+          "specifiers": [
+            "Path"
+          ]
+        },
+        {
+          "source": "java.time.Duration",
+          "specifiers": [
+            "Duration"
+          ]
+        },
+        {
+          "source": "java.util.ArrayList",
+          "specifiers": [
+            "ArrayList"
+          ]
+        },
+        {
+          "source": "java.util.List",
+          "specifiers": [
+            "List"
+          ]
+        },
+        {
+          "source": "org.slf4j.Logger",
+          "specifiers": [
+            "Logger"
+          ]
+        },
+        {
+          "source": "org.slf4j.LoggerFactory",
+          "specifiers": [
+            "LoggerFactory"
+          ]
+        },
+        {
+          "source": "org.springframework.beans.factory.annotation.Autowired",
+          "specifiers": [
+            "Autowired"
+          ]
+        },
+        {
+          "source": "org.springframework.beans.factory.annotation.Value",
+          "specifiers": [
+            "Value"
+          ]
+        },
+        {
+          "source": "org.springframework.core.io.Resource",
+          "specifiers": [
+            "Resource"
+          ]
+        },
+        {
+          "source": "org.springframework.core.io.support.PathMatchingResourcePatternResolver",
+          "specifiers": [
+            "PathMatchingResourcePatternResolver"
+          ]
+        },
+        {
+          "source": "org.springframework.stereotype.Component",
+          "specifiers": [
+            "Component"
+          ]
+        }
+      ],
+      "exports": [
+        "ExternalMcpRegistry",
+        "init",
+        "allToolDefinitions",
+        "clients",
+        "buildPromptMessage",
+        "closeAll",
+        "ExternalMcpRegistry"
+      ],
+      "totalLines": 311,
+      "hasStructuralAnalysis": true
+    },
+    "src/main/java/com/lantz/mcpclient/McpClientAutoConfiguration.java": {
+      "filePath": "src/main/java/com/lantz/mcpclient/McpClientAutoConfiguration.java",
+      "contentHash": "f42101dbbaee377204b29cf127db314ea951bc5932747847ead1917a832faf3f",
+      "functions": [
+        {
+          "name": "McpClientAutoConfiguration",
+          "params": [],
+          "exported": true,
+          "lineCount": 1
+        },
+        {
+          "name": "externalMcpRegistry",
+          "params": [],
+          "returnType": "ExternalMcpRegistry",
+          "exported": true,
+          "lineCount": 5
+        }
+      ],
+      "classes": [
+        {
+          "name": "McpClientAutoConfiguration",
+          "methods": [
+            "McpClientAutoConfiguration",
+            "externalMcpRegistry"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 21
+        }
+      ],
+      "imports": [
+        {
+          "source": "org.springframework.boot.autoconfigure.AutoConfiguration",
+          "specifiers": [
+            "AutoConfiguration"
+          ]
+        },
+        {
+          "source": "org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean",
+          "specifiers": [
+            "ConditionalOnMissingBean"
+          ]
+        },
+        {
+          "source": "org.springframework.boot.context.properties.EnableConfigurationProperties",
+          "specifiers": [
+            "EnableConfigurationProperties"
+          ]
+        },
+        {
+          "source": "org.springframework.context.annotation.Bean",
+          "specifiers": [
+            "Bean"
+          ]
+        }
+      ],
+      "exports": [
+        "McpClientAutoConfiguration",
+        "externalMcpRegistry",
+        "McpClientAutoConfiguration"
+      ],
+      "totalLines": 49,
+      "hasStructuralAnalysis": true
+    },
+    "src/main/java/com/lantz/mcpclient/McpClientSupport.java": {
+      "filePath": "src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+      "contentHash": "e80c5a09f321ff8778489c88d6c96670b6ce7c681a6021ef65ecd68a942b267e",
+      "functions": [
+        {
+          "name": "McpClientSupport",
+          "params": [
+            "name",
+            "client",
+            "available"
+          ],
+          "exported": true,
+          "lineCount": 5
+        },
+        {
+          "name": "forStdio",
+          "params": [
+            "name",
+            "command",
+            "timeout",
+            "clientVersion"
+          ],
+          "returnType": "McpClientSupport",
+          "exported": true,
+          "lineCount": 31
+        },
+        {
+          "name": "forHttp",
+          "params": [
+            "name",
+            "baseUrl",
+            "timeout",
+            "headers"
+          ],
+          "returnType": "McpClientSupport",
+          "exported": true,
+          "lineCount": 31
+        },
+        {
+          "name": "name",
+          "params": [],
+          "returnType": "String",
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "isAvailable",
+          "params": [],
+          "returnType": "boolean",
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "buildToolDefinitions",
+          "params": [],
+          "returnType": "List<ToolDefinition>",
+          "exported": true,
+          "lineCount": 18
+        },
+        {
+          "name": "executeAsContent",
+          "params": [
+            "toolName",
+            "arguments"
+          ],
+          "returnType": "ArrayNode",
+          "exported": true,
+          "lineCount": 42
+        },
+        {
+          "name": "liveStatus",
+          "params": [],
+          "returnType": "String",
+          "exported": true,
+          "lineCount": 21
+        },
+        {
+          "name": "close",
+          "params": [],
+          "returnType": "void",
+          "exported": true,
+          "lineCount": 11
+        },
+        {
+          "name": "parseHeaders",
+          "params": [
+            "headers"
+          ],
+          "returnType": "Map<String, String>",
+          "exported": false,
+          "lineCount": 21
+        },
+        {
+          "name": "extractJar",
+          "params": [
+            "resourcePath"
+          ],
+          "returnType": "Path",
+          "exported": true,
+          "lineCount": 10
+        },
+        {
+          "name": "toToolDefinition",
+          "params": [
+            "spec"
+          ],
+          "returnType": "ToolDefinition",
+          "exported": false,
+          "lineCount": 9
+        },
+        {
+          "name": "extractParameters",
+          "params": [
+            "spec"
+          ],
+          "returnType": "List<ToolParameter>",
+          "exported": false,
+          "lineCount": 17
+        },
+        {
+          "name": "descriptionOf",
+          "params": [
+            "element"
+          ],
+          "returnType": "String",
+          "exported": false,
+          "lineCount": 12
+        },
+        {
+          "name": "predicateFromName",
+          "params": [
+            "toolName"
+          ],
+          "returnType": "Predicate<String>",
+          "exported": false,
+          "lineCount": 20
+        }
+      ],
+      "classes": [
+        {
+          "name": "McpClientSupport",
+          "methods": [
+            "McpClientSupport",
+            "forStdio",
+            "forHttp",
+            "name",
+            "isAvailable",
+            "buildToolDefinitions",
+            "executeAsContent",
+            "liveStatus",
+            "close",
+            "parseHeaders",
+            "extractJar",
+            "toToolDefinition",
+            "extractParameters",
+            "descriptionOf",
+            "predicateFromName"
+          ],
+          "properties": [
+            "log",
+            "MAPPER",
+            "SKIP_WORDS",
+            "name",
+            "client",
+            "available"
+          ],
+          "exported": true,
+          "lineCount": 427
+        }
+      ],
+      "imports": [
+        {
+          "source": "com.fasterxml.jackson.databind.JsonNode",
+          "specifiers": [
+            "JsonNode"
+          ]
+        },
+        {
+          "source": "com.fasterxml.jackson.databind.ObjectMapper",
+          "specifiers": [
+            "ObjectMapper"
+          ]
+        },
+        {
+          "source": "com.fasterxml.jackson.databind.node.ArrayNode",
+          "specifiers": [
+            "ArrayNode"
+          ]
+        },
+        {
+          "source": "com.fasterxml.jackson.databind.node.JsonNodeFactory",
+          "specifiers": [
+            "JsonNodeFactory"
+          ]
+        },
+        {
+          "source": "com.lantz.mcpserver.pojo.ToolDefinition",
+          "specifiers": [
+            "ToolDefinition"
+          ]
+        },
+        {
+          "source": "com.lantz.mcpserver.pojo.ToolParameter",
+          "specifiers": [
+            "ToolParameter"
+          ]
+        },
+        {
+          "source": "dev.langchain4j.agent.tool.ToolExecutionRequest",
+          "specifiers": [
+            "ToolExecutionRequest"
+          ]
+        },
+        {
+          "source": "dev.langchain4j.agent.tool.ToolSpecification",
+          "specifiers": [
+            "ToolSpecification"
+          ]
+        },
+        {
+          "source": "dev.langchain4j.mcp.client.DefaultMcpClient",
+          "specifiers": [
+            "DefaultMcpClient"
+          ]
+        },
+        {
+          "source": "dev.langchain4j.mcp.client.McpClient",
+          "specifiers": [
+            "McpClient"
+          ]
+        },
+        {
+          "source": "dev.langchain4j.mcp.client.transport.McpTransport",
+          "specifiers": [
+            "McpTransport"
+          ]
+        },
+        {
+          "source": "dev.langchain4j.mcp.client.transport.http.StreamableHttpMcpTransport",
+          "specifiers": [
+            "StreamableHttpMcpTransport"
+          ]
+        },
+        {
+          "source": "dev.langchain4j.mcp.client.transport.stdio.StdioMcpTransport",
+          "specifiers": [
+            "StdioMcpTransport"
+          ]
+        },
+        {
+          "source": "dev.langchain4j.model.chat.request.json.JsonArraySchema",
+          "specifiers": [
+            "JsonArraySchema"
+          ]
+        },
+        {
+          "source": "dev.langchain4j.model.chat.request.json.JsonBooleanSchema",
+          "specifiers": [
+            "JsonBooleanSchema"
+          ]
+        },
+        {
+          "source": "dev.langchain4j.model.chat.request.json.JsonEnumSchema",
+          "specifiers": [
+            "JsonEnumSchema"
+          ]
+        },
+        {
+          "source": "dev.langchain4j.model.chat.request.json.JsonIntegerSchema",
+          "specifiers": [
+            "JsonIntegerSchema"
+          ]
+        },
+        {
+          "source": "dev.langchain4j.model.chat.request.json.JsonNumberSchema",
+          "specifiers": [
+            "JsonNumberSchema"
+          ]
+        },
+        {
+          "source": "dev.langchain4j.model.chat.request.json.JsonObjectSchema",
+          "specifiers": [
+            "JsonObjectSchema"
+          ]
+        },
+        {
+          "source": "dev.langchain4j.model.chat.request.json.JsonSchemaElement",
+          "specifiers": [
+            "JsonSchemaElement"
+          ]
+        },
+        {
+          "source": "dev.langchain4j.model.chat.request.json.JsonStringSchema",
+          "specifiers": [
+            "JsonStringSchema"
+          ]
+        },
+        {
+          "source": "dev.langchain4j.service.tool.ToolExecutionResult",
+          "specifiers": [
+            "ToolExecutionResult"
+          ]
+        },
+        {
+          "source": "java.io.IOException",
+          "specifiers": [
+            "IOException"
+          ]
+        },
+        {
+          "source": "java.io.InputStream",
+          "specifiers": [
+            "InputStream"
+          ]
+        },
+        {
+          "source": "java.nio.file.Files",
+          "specifiers": [
+            "Files"
+          ]
+        },
+        {
+          "source": "java.nio.file.Path",
+          "specifiers": [
+            "Path"
+          ]
+        },
+        {
+          "source": "java.nio.file.StandardCopyOption",
+          "specifiers": [
+            "StandardCopyOption"
+          ]
+        },
+        {
+          "source": "java.time.Duration",
+          "specifiers": [
+            "Duration"
+          ]
+        },
+        {
+          "source": "java.util.ArrayList",
+          "specifiers": [
+            "ArrayList"
+          ]
+        },
+        {
+          "source": "java.util.Arrays",
+          "specifiers": [
+            "Arrays"
+          ]
+        },
+        {
+          "source": "java.util.LinkedHashMap",
+          "specifiers": [
+            "LinkedHashMap"
+          ]
+        },
+        {
+          "source": "java.util.List",
+          "specifiers": [
+            "List"
+          ]
+        },
+        {
+          "source": "java.util.Locale",
+          "specifiers": [
+            "Locale"
+          ]
+        },
+        {
+          "source": "java.util.Map",
+          "specifiers": [
+            "Map"
+          ]
+        },
+        {
+          "source": "java.util.Set",
+          "specifiers": [
+            "Set"
+          ]
+        },
+        {
+          "source": "java.util.UUID",
+          "specifiers": [
+            "UUID"
+          ]
+        },
+        {
+          "source": "java.util.function.Predicate",
+          "specifiers": [
+            "Predicate"
+          ]
+        },
+        {
+          "source": "org.slf4j.Logger",
+          "specifiers": [
+            "Logger"
+          ]
+        },
+        {
+          "source": "org.slf4j.LoggerFactory",
+          "specifiers": [
+            "LoggerFactory"
+          ]
+        }
+      ],
+      "exports": [
+        "forStdio",
+        "forHttp",
+        "name",
+        "isAvailable",
+        "buildToolDefinitions",
+        "executeAsContent",
+        "liveStatus",
+        "close",
+        "extractJar",
+        "McpClientSupport"
+      ],
+      "totalLines": 507,
+      "hasStructuralAnalysis": true
+    },
+    "src/main/java/com/lantz/mcpclient/McpHttpProperties.java": {
+      "filePath": "src/main/java/com/lantz/mcpclient/McpHttpProperties.java",
+      "contentHash": "9f67c4e2d841de38752f0d31f49d4387a92fc284129dba884fdb84e6864e37ed",
+      "functions": [
+        {
+          "name": "McpHttpProperties",
+          "params": [],
+          "exported": true,
+          "lineCount": 1
+        },
+        {
+          "name": "getServers",
+          "params": [],
+          "returnType": "List<Server>",
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "setServers",
+          "params": [
+            "servers"
+          ],
+          "returnType": "void",
+          "exported": true,
+          "lineCount": 3
+        }
+      ],
+      "classes": [
+        {
+          "name": "McpHttpProperties",
+          "methods": [
+            "McpHttpProperties",
+            "getServers",
+            "setServers"
+          ],
+          "properties": [
+            "servers"
+          ],
+          "exported": true,
+          "lineCount": 132
+        }
+      ],
+      "imports": [
+        {
+          "source": "java.util.ArrayList",
+          "specifiers": [
+            "ArrayList"
+          ]
+        },
+        {
+          "source": "java.util.List",
+          "specifiers": [
+            "List"
+          ]
+        },
+        {
+          "source": "org.springframework.boot.context.properties.ConfigurationProperties",
+          "specifiers": [
+            "ConfigurationProperties"
+          ]
+        }
+      ],
+      "exports": [
+        "McpHttpProperties",
+        "getServers",
+        "setServers",
+        "McpHttpProperties"
+      ],
+      "totalLines": 159,
+      "hasStructuralAnalysis": true
+    },
+    "src/main/java/com/lantz/mcpserver/ToolExecutor.java": {
+      "filePath": "src/main/java/com/lantz/mcpserver/ToolExecutor.java",
+      "contentHash": "3b8337b650c4c9b989e76ce7da48b513e8215813e80cdf494260536e39c8168b",
+      "functions": [],
+      "classes": [
+        {
+          "name": "ToolExecutor",
+          "methods": [
+            "execute"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 15
+        }
+      ],
+      "imports": [
+        {
+          "source": "com.fasterxml.jackson.databind.JsonNode",
+          "specifiers": [
+            "JsonNode"
+          ]
+        },
+        {
+          "source": "com.fasterxml.jackson.databind.node.ArrayNode",
+          "specifiers": [
+            "ArrayNode"
+          ]
+        },
+        {
+          "source": "com.lantz.mcpserver.pojo.ToolDefinition",
+          "specifiers": [
+            "ToolDefinition"
+          ]
+        }
+      ],
+      "exports": [
+        "ToolExecutor"
+      ],
+      "totalLines": 40,
+      "hasStructuralAnalysis": true
+    },
+    "src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java": {
+      "filePath": "src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java",
+      "contentHash": "1142abf30c437424250068ebcaa8e29b54c56a1fedb0a130556adee1f5fcf7f7",
+      "functions": [
+        {
+          "name": "ToolDefinition",
+          "params": [
+            "name",
+            "description",
+            "parameters",
+            "matcher",
+            "executor",
+            "source"
+          ],
+          "exported": true,
+          "lineCount": 14
+        },
+        {
+          "name": "ToolDefinition",
+          "params": [
+            "name",
+            "description",
+            "parameters",
+            "matcher",
+            "executor"
+          ],
+          "exported": true,
+          "lineCount": 8
+        },
+        {
+          "name": "name",
+          "params": [],
+          "returnType": "String",
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "description",
+          "params": [],
+          "returnType": "String",
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "parameters",
+          "params": [],
+          "returnType": "List<ToolParameter>",
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "needsNarration",
+          "params": [],
+          "returnType": "boolean",
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "matcher",
+          "params": [],
+          "returnType": "Predicate<String>",
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "executor",
+          "params": [],
+          "returnType": "ToolExecutor",
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "source",
+          "params": [],
+          "returnType": "String",
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "hasTool",
+          "params": [
+            "prompt"
+          ],
+          "returnType": "boolean",
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "executeTool",
+          "params": [
+            "arguments",
+            "memoryKey"
+          ],
+          "returnType": "ArrayNode",
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "of",
+          "params": [
+            "name",
+            "description",
+            "parameters",
+            "matcher",
+            "executor"
+          ],
+          "returnType": "ToolDefinition",
+          "exported": true,
+          "lineCount": 8
+        },
+        {
+          "name": "of",
+          "params": [
+            "name",
+            "description",
+            "parameters",
+            "matcher",
+            "executor",
+            "source"
+          ],
+          "returnType": "ToolDefinition",
+          "exported": true,
+          "lineCount": 9
+        }
+      ],
+      "classes": [
+        {
+          "name": "ToolDefinition",
+          "methods": [
+            "ToolDefinition",
+            "ToolDefinition",
+            "name",
+            "description",
+            "parameters",
+            "needsNarration",
+            "matcher",
+            "executor",
+            "source",
+            "hasTool",
+            "executeTool",
+            "of",
+            "of"
+          ],
+          "properties": [
+            "name",
+            "description",
+            "parameters",
+            "matcher",
+            "executor",
+            "source"
+          ],
+          "exported": true,
+          "lineCount": 199
+        }
+      ],
+      "imports": [
+        {
+          "source": "com.fasterxml.jackson.databind.JsonNode",
+          "specifiers": [
+            "JsonNode"
+          ]
+        },
+        {
+          "source": "com.fasterxml.jackson.databind.node.ArrayNode",
+          "specifiers": [
+            "ArrayNode"
+          ]
+        },
+        {
+          "source": "com.lantz.mcpserver.ToolExecutor",
+          "specifiers": [
+            "ToolExecutor"
+          ]
+        },
+        {
+          "source": "java.util.List",
+          "specifiers": [
+            "List"
+          ]
+        },
+        {
+          "source": "java.util.Objects",
+          "specifiers": [
+            "Objects"
+          ]
+        },
+        {
+          "source": "java.util.function.Predicate",
+          "specifiers": [
+            "Predicate"
+          ]
+        }
+      ],
+      "exports": [
+        "ToolDefinition",
+        "ToolDefinition",
+        "name",
+        "description",
+        "parameters",
+        "needsNarration",
+        "matcher",
+        "executor",
+        "source",
+        "hasTool",
+        "executeTool",
+        "of",
+        "of",
+        "ToolDefinition"
+      ],
+      "totalLines": 234,
+      "hasStructuralAnalysis": true
+    },
+    "src/main/java/com/lantz/mcpserver/pojo/ToolParameter.java": {
+      "filePath": "src/main/java/com/lantz/mcpserver/pojo/ToolParameter.java",
+      "contentHash": "b18d9bd463de1dddbc70e77a491fbf42c5aceb9505723f7892ef6565c1285e75",
+      "functions": [
+        {
+          "name": "ToolParameter",
+          "params": [
+            "name",
+            "description"
+          ],
+          "exported": true,
+          "lineCount": 3
+        }
+      ],
+      "classes": [
+        {
+          "name": "ToolParameter",
+          "methods": [
+            "ToolParameter"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 13
+        }
+      ],
+      "imports": [],
+      "exports": [
+        "ToolParameter",
+        "ToolParameter"
+      ],
+      "totalLines": 39,
+      "hasStructuralAnalysis": true
+    },
+    "src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports": {
+      "filePath": "src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports",
+      "contentHash": "b3c30418492de04df01bc35fba9f63e7aa0f316bd6babde56516f0715a72ec9b",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 2,
+      "hasStructuralAnalysis": false
+    },
+    "src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java": {
+      "filePath": "src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java",
+      "contentHash": "7a78d24bd98877a2dcaa4c5f3e73adf6ccc0e13d4452724d5f7dee68fc8374d3",
+      "functions": [
+        {
+          "name": "setUp",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 7
+        },
+        {
+          "name": "allToolDefinitions_emptyBeforeInit",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 4
+        },
+        {
+          "name": "allToolDefinitions_returnsUnmodifiableList",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 9
+        },
+        {
+          "name": "clients_emptyBeforeInit",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 4
+        },
+        {
+          "name": "clients_returnsUnmodifiableList",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "init_withDummyJar_addsUnavailableClient",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 10
+        },
+        {
+          "name": "init_withNoJars_leavesClientListEmpty",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 12
+        },
+        {
+          "name": "init_whenResolverThrows_doesNotCrash",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 11
+        },
+        {
+          "name": "init_withAvailableClient_registersTools",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 29
+        },
+        {
+          "name": "init_whenExtractJarThrows_skipsClientAndContinues",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 15
+        },
+        {
+          "name": "closeAll_withNoClients_doesNotThrow",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 4
+        },
+        {
+          "name": "closeAll_closesEachClient",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 14
+        },
+        {
+          "name": "buildPromptMessage_weatherToolReturnsMessage",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 9
+        },
+        {
+          "name": "buildPromptMessage_unknownToolReturnsNull",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 8
+        },
+        {
+          "name": "jarBaseName_stripsVersionAndExtension",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 12
+        },
+        {
+          "name": "jarBaseName_returnsUnknownWhenFilenameNull",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 12
+        },
+        {
+          "name": "jarBaseName_noVersionSegment_stripsExtensionOnly",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 12
+        },
+        {
+          "name": "autoConfiguration_createsExternalMcpRegistryBean",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 6
+        },
+        {
+          "name": "init_httpServerDisabled_doesNotCallCreateHttpClient",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 15
+        },
+        {
+          "name": "init_httpServerEmptyUrl_logsWarnAndDoesNotCrash",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 13
+        },
+        {
+          "name": "init_httpServerEnabled_registersAvailableClient",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 14
+        },
+        {
+          "name": "init_httpServerEnabled_unavailableClientNotAddedToTools",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 13
+        },
+        {
+          "name": "init_httpServerEnabled_passesHeadersAndInheritsGlobalTimeout",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 27
+        },
+        {
+          "name": "init_multipleHttpServers_connectsEachEnabledWithItsOwnTimeout",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 31
+        },
+        {
+          "name": "newHttpRegistry",
+          "params": [
+            "factory"
+          ],
+          "returnType": "ExternalMcpRegistry",
+          "exported": false,
+          "lineCount": 21
+        },
+        {
+          "name": "httpProps",
+          "params": [],
+          "returnType": "McpHttpProperties",
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "serverSpec",
+          "params": [
+            "name",
+            "url"
+          ],
+          "returnType": "McpHttpProperties.Server",
+          "exported": false,
+          "lineCount": 6
+        },
+        {
+          "name": "makeUnavailable",
+          "params": [
+            "name"
+          ],
+          "returnType": "McpClientSupport",
+          "exported": false,
+          "lineCount": 6
+        },
+        {
+          "name": "makeAvailableWithTool",
+          "params": [
+            "toolName"
+          ],
+          "returnType": "McpClientSupport",
+          "exported": false,
+          "lineCount": 10
+        }
+      ],
+      "classes": [
+        {
+          "name": "ExternalMcpRegistryTest",
+          "methods": [
+            "setUp",
+            "allToolDefinitions_emptyBeforeInit",
+            "allToolDefinitions_returnsUnmodifiableList",
+            "clients_emptyBeforeInit",
+            "clients_returnsUnmodifiableList",
+            "init_withDummyJar_addsUnavailableClient",
+            "init_withNoJars_leavesClientListEmpty",
+            "init_whenResolverThrows_doesNotCrash",
+            "init_withAvailableClient_registersTools",
+            "init_whenExtractJarThrows_skipsClientAndContinues",
+            "closeAll_withNoClients_doesNotThrow",
+            "closeAll_closesEachClient",
+            "buildPromptMessage_weatherToolReturnsMessage",
+            "buildPromptMessage_unknownToolReturnsNull",
+            "jarBaseName_stripsVersionAndExtension",
+            "jarBaseName_returnsUnknownWhenFilenameNull",
+            "jarBaseName_noVersionSegment_stripsExtensionOnly",
+            "autoConfiguration_createsExternalMcpRegistryBean",
+            "init_httpServerDisabled_doesNotCallCreateHttpClient",
+            "init_httpServerEmptyUrl_logsWarnAndDoesNotCrash",
+            "init_httpServerEnabled_registersAvailableClient",
+            "init_httpServerEnabled_unavailableClientNotAddedToTools",
+            "init_httpServerEnabled_passesHeadersAndInheritsGlobalTimeout",
+            "init_multipleHttpServers_connectsEachEnabledWithItsOwnTimeout",
+            "newHttpRegistry",
+            "httpProps",
+            "serverSpec",
+            "makeUnavailable",
+            "makeAvailableWithTool"
+          ],
+          "properties": [
+            "F",
+            "registry"
+          ],
+          "exported": false,
+          "lineCount": 410
+        }
+      ],
+      "imports": [
+        {
+          "source": "org.assertj.core.api.Assertions",
+          "specifiers": [
+            "*"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.Assertions.assertAll",
+          "specifiers": [
+            "assertAll"
+          ]
+        },
+        {
+          "source": "org.mockito.Mockito",
+          "specifiers": [
+            "*"
+          ]
+        },
+        {
+          "source": "com.fasterxml.jackson.databind.node.JsonNodeFactory",
+          "specifiers": [
+            "JsonNodeFactory"
+          ]
+        },
+        {
+          "source": "com.lantz.mcpserver.pojo.ToolDefinition",
+          "specifiers": [
+            "ToolDefinition"
+          ]
+        },
+        {
+          "source": "dev.langchain4j.agent.tool.ToolSpecification",
+          "specifiers": [
+            "ToolSpecification"
+          ]
+        },
+        {
+          "source": "dev.langchain4j.mcp.client.McpClient",
+          "specifiers": [
+            "McpClient"
+          ]
+        },
+        {
+          "source": "java.io.IOException",
+          "specifiers": [
+            "IOException"
+          ]
+        },
+        {
+          "source": "java.lang.reflect.Constructor",
+          "specifiers": [
+            "Constructor"
+          ]
+        },
+        {
+          "source": "java.lang.reflect.Method",
+          "specifiers": [
+            "Method"
+          ]
+        },
+        {
+          "source": "java.util.List",
+          "specifiers": [
+            "List"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.BeforeEach",
+          "specifiers": [
+            "BeforeEach"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.Test",
+          "specifiers": [
+            "Test"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.extension.ExtendWith",
+          "specifiers": [
+            "ExtendWith"
+          ]
+        },
+        {
+          "source": "org.mockito.junit.jupiter.MockitoExtension",
+          "specifiers": [
+            "MockitoExtension"
+          ]
+        },
+        {
+          "source": "org.springframework.core.io.Resource",
+          "specifiers": [
+            "Resource"
+          ]
+        },
+        {
+          "source": "org.springframework.core.io.support.PathMatchingResourcePatternResolver",
+          "specifiers": [
+            "PathMatchingResourcePatternResolver"
+          ]
+        },
+        {
+          "source": "org.springframework.test.util.ReflectionTestUtils",
+          "specifiers": [
+            "ReflectionTestUtils"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 433,
+      "hasStructuralAnalysis": true
+    },
+    "src/test/java/com/lantz/mcpclient/McpClientSupportHttpTest.java": {
+      "filePath": "src/test/java/com/lantz/mcpclient/McpClientSupportHttpTest.java",
+      "contentHash": "f74a1a346f35360b988291efb7e403198d2d9c0abb14f4efed357855ac978119",
+      "functions": [
+        {
+          "name": "startSharedServer",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 52
+        },
+        {
+          "name": "stopSharedServer",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 4
+        },
+        {
+          "name": "forHttp_isAvailableOnSuccess",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 9
+        },
+        {
+          "name": "forHttp_baseUrlWithoutSlashMcp_mcpPathAppended",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 7
+        },
+        {
+          "name": "forHttp_baseUrlAlreadyEndingInMcp_notDoubled",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 7
+        },
+        {
+          "name": "buildToolDefinitions_returnsServerTools",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 11
+        },
+        {
+          "name": "buildToolDefinitions_extractsStringParameter",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 12
+        },
+        {
+          "name": "buildToolDefinitions_extractsIntegerParameter",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 12
+        },
+        {
+          "name": "buildToolDefinitions_extractsBooleanParameter",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 12
+        },
+        {
+          "name": "buildToolDefinitions_extractsNumberParameter",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 12
+        },
+        {
+          "name": "buildToolDefinitions_extractsArrayParameter",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 12
+        },
+        {
+          "name": "buildToolDefinitions_requiredArrayParsed",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 7
+        },
+        {
+          "name": "executeAsContent_returnsToolResult",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 9
+        },
+        {
+          "name": "executeAsContent_withEmptyArgsNode_doesNotThrow",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 8
+        },
+        {
+          "name": "liveStatus_returnsUpWithToolName",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 9
+        },
+        {
+          "name": "close_doesNotThrow",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 7
+        },
+        {
+          "name": "forHttp_returnsUnavailableWhenNoServer",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 8
+        },
+        {
+          "name": "resetErrorServer",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 9
+        },
+        {
+          "name": "stopErrorServer",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 7
+        },
+        {
+          "name": "forHttp_initializeReturnsJsonRpcError_isUnavailable",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 30
+        },
+        {
+          "name": "executeAsContent_toolsCallReturnsError_errorInResult",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 36
+        },
+        {
+          "name": "forHttp_handlesSseResponses_andNegotiatesEventStream",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 57
+        },
+        {
+          "name": "forHttp_sendsConfiguredHeadersOnEveryRequest",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 43
+        },
+        {
+          "name": "buildToolDefinitions_noInputSchema_returnsToolWithNoParams",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 40
+        },
+        {
+          "name": "buildToolDefinitions_nullInputSchema_returnsToolWithNoParams",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 35
+        }
+      ],
+      "classes": [
+        {
+          "name": "McpClientSupportHttpTest",
+          "methods": [
+            "startSharedServer",
+            "stopSharedServer",
+            "forHttp_isAvailableOnSuccess",
+            "forHttp_baseUrlWithoutSlashMcp_mcpPathAppended",
+            "forHttp_baseUrlAlreadyEndingInMcp_notDoubled",
+            "buildToolDefinitions_returnsServerTools",
+            "buildToolDefinitions_extractsStringParameter",
+            "buildToolDefinitions_extractsIntegerParameter",
+            "buildToolDefinitions_extractsBooleanParameter",
+            "buildToolDefinitions_extractsNumberParameter",
+            "buildToolDefinitions_extractsArrayParameter",
+            "buildToolDefinitions_requiredArrayParsed",
+            "executeAsContent_returnsToolResult",
+            "executeAsContent_withEmptyArgsNode_doesNotThrow",
+            "liveStatus_returnsUpWithToolName",
+            "close_doesNotThrow",
+            "forHttp_returnsUnavailableWhenNoServer",
+            "resetErrorServer",
+            "stopErrorServer",
+            "forHttp_initializeReturnsJsonRpcError_isUnavailable",
+            "executeAsContent_toolsCallReturnsError_errorInResult",
+            "forHttp_handlesSseResponses_andNegotiatesEventStream",
+            "forHttp_sendsConfiguredHeadersOnEveryRequest",
+            "buildToolDefinitions_noInputSchema_returnsToolWithNoParams",
+            "buildToolDefinitions_nullInputSchema_returnsToolWithNoParams"
+          ],
+          "properties": [
+            "MAPPER",
+            "F",
+            "sharedServer",
+            "sharedPort",
+            "errorServer",
+            "errorPort"
+          ],
+          "exported": false,
+          "lineCount": 499
+        }
+      ],
+      "imports": [
+        {
+          "source": "org.assertj.core.api.Assertions",
+          "specifiers": [
+            "*"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.Assertions.assertAll",
+          "specifiers": [
+            "assertAll"
+          ]
+        },
+        {
+          "source": "com.fasterxml.jackson.databind.JsonNode",
+          "specifiers": [
+            "JsonNode"
+          ]
+        },
+        {
+          "source": "com.fasterxml.jackson.databind.ObjectMapper",
+          "specifiers": [
+            "ObjectMapper"
+          ]
+        },
+        {
+          "source": "com.fasterxml.jackson.databind.node.ArrayNode",
+          "specifiers": [
+            "ArrayNode"
+          ]
+        },
+        {
+          "source": "com.fasterxml.jackson.databind.node.JsonNodeFactory",
+          "specifiers": [
+            "JsonNodeFactory"
+          ]
+        },
+        {
+          "source": "com.fasterxml.jackson.databind.node.ObjectNode",
+          "specifiers": [
+            "ObjectNode"
+          ]
+        },
+        {
+          "source": "com.lantz.mcpserver.pojo.ToolDefinition",
+          "specifiers": [
+            "ToolDefinition"
+          ]
+        },
+        {
+          "source": "com.sun.net.httpserver.HttpServer",
+          "specifiers": [
+            "HttpServer"
+          ]
+        },
+        {
+          "source": "java.net.InetSocketAddress",
+          "specifiers": [
+            "InetSocketAddress"
+          ]
+        },
+        {
+          "source": "java.time.Duration",
+          "specifiers": [
+            "Duration"
+          ]
+        },
+        {
+          "source": "java.util.List",
+          "specifiers": [
+            "List"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.AfterAll",
+          "specifiers": [
+            "AfterAll"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.AfterEach",
+          "specifiers": [
+            "AfterEach"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.BeforeAll",
+          "specifiers": [
+            "BeforeAll"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.BeforeEach",
+          "specifiers": [
+            "BeforeEach"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.Test",
+          "specifiers": [
+            "Test"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 527,
+      "hasStructuralAnalysis": true
+    },
+    "src/test/java/com/lantz/mcpclient/McpClientSupportTest.java": {
+      "filePath": "src/test/java/com/lantz/mcpclient/McpClientSupportTest.java",
+      "contentHash": "1b056d381d7367e36a805940b974e62cfe0fcd39548a271b86428f44a0779ab2",
+      "functions": [
+        {
+          "name": "available",
+          "params": [
+            "name"
+          ],
+          "returnType": "McpClientSupport",
+          "exported": false,
+          "lineCount": 6
+        },
+        {
+          "name": "unavailable",
+          "params": [
+            "name"
+          ],
+          "returnType": "McpClientSupport",
+          "exported": false,
+          "lineCount": 6
+        },
+        {
+          "name": "name_returnsConstructorValue",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 4
+        },
+        {
+          "name": "isAvailable_trueWhenConnected",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 4
+        },
+        {
+          "name": "isAvailable_falseWhenUnavailable",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 4
+        },
+        {
+          "name": "buildToolDefinitions_emptyWhenUnavailable",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 4
+        },
+        {
+          "name": "buildToolDefinitions_returnsOneToolPerSpec",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 12
+        },
+        {
+          "name": "buildToolDefinitions_usesNameWhenDescriptionNull",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 8
+        },
+        {
+          "name": "buildToolDefinitions_returnsEmptyOnListToolsException",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "buildToolDefinitions_extractsStringParameter",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 19
+        },
+        {
+          "name": "buildToolDefinitions_paramInRequiredListIsNotOptional",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 18
+        },
+        {
+          "name": "buildToolDefinitions_paramNotInRequiredListIsOptional",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 22
+        },
+        {
+          "name": "buildToolDefinitions_noRequiredListMeansEveryParamIsOptional",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 15
+        },
+        {
+          "name": "executeAsContent_unavailableReturnsErrorMessage",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "executeAsContent_returnsTextContentOnSuccess",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 9
+        },
+        {
+          "name": "executeAsContent_returnsEmptyTextWhenResultNull",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 6
+        },
+        {
+          "name": "executeAsContent_returnsErrorTextOnException",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 6
+        },
+        {
+          "name": "liveStatus_downWhenClientNull",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 4
+        },
+        {
+          "name": "liveStatus_upWithToolNames",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 6
+        },
+        {
+          "name": "liveStatus_downOnException",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "close_callsClientClose",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "close_noopWhenClientNull",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 4
+        },
+        {
+          "name": "close_swallowsCloseException",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "forStdio_returnsUnavailableOnConnectionFailure",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 10
+        },
+        {
+          "name": "extractJar_throwsWhenResourceMissing",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 6
+        },
+        {
+          "name": "extractJar_copiesResourceToTempFile",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "buildToolDefinitions_extractsNumberParameter",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 17
+        },
+        {
+          "name": "buildToolDefinitions_extractsIntegerParameter",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 17
+        },
+        {
+          "name": "buildToolDefinitions_extractsBooleanParameter",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 13
+        },
+        {
+          "name": "buildToolDefinitions_extractsArrayParameter",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 22
+        },
+        {
+          "name": "buildToolDefinitions_extractsEnumParameter",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 14
+        },
+        {
+          "name": "buildToolDefinitions_extractsObjectParameter",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 15
+        },
+        {
+          "name": "buildToolDefinitions_unknownSchemaTypeReturnsEmptyDescription",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 23
+        },
+        {
+          "name": "buildToolDefinitions_nullSchemaYieldsNoParameters",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 8
+        },
+        {
+          "name": "toolDefinition_executorDelegatesBackToExecuteAsContent",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 13
+        },
+        {
+          "name": "buildToolDefinitions_emptyWhenAvailableTrueButClientNull",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 8
+        },
+        {
+          "name": "executeAsContent_unavailableWhenAvailableTrueButClientNull",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 9
+        },
+        {
+          "name": "buildToolDefinitions_nullPropertiesYieldsNoParameters",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 16
+        },
+        {
+          "name": "predicate_matchesKeywordInPrompt",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 7
+        },
+        {
+          "name": "predicate_noMatchOnUnrelatedPrompt",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "predicate_alwaysFalseWhenAllWordsAreSkipWords",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "predicate_falseForNullPrompt",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "predicate_falseForBlankPrompt",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "predicate_caseInsensitiveMatch",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "predicate_deduplicatesKeywords",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 6
+        },
+        {
+          "name": "predicate_filtersShortWords",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 6
+        },
+        {
+          "name": "parseHeaders_nullYieldsEmptyMap",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 4
+        },
+        {
+          "name": "parseHeaders_parsesNameAndValueTrimmingWhitespace",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 9
+        },
+        {
+          "name": "parseHeaders_valueMayContainColons",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "parseHeaders_skipsBlankNullAndMalformedEntries",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 8
+        },
+        {
+          "name": "parseHeaders_laterEntryOverridesEarlierSameName",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 7
+        }
+      ],
+      "classes": [
+        {
+          "name": "McpClientSupportTest",
+          "methods": [
+            "available",
+            "unavailable",
+            "name_returnsConstructorValue",
+            "isAvailable_trueWhenConnected",
+            "isAvailable_falseWhenUnavailable",
+            "buildToolDefinitions_emptyWhenUnavailable",
+            "buildToolDefinitions_returnsOneToolPerSpec",
+            "buildToolDefinitions_usesNameWhenDescriptionNull",
+            "buildToolDefinitions_returnsEmptyOnListToolsException",
+            "buildToolDefinitions_extractsStringParameter",
+            "buildToolDefinitions_paramInRequiredListIsNotOptional",
+            "buildToolDefinitions_paramNotInRequiredListIsOptional",
+            "buildToolDefinitions_noRequiredListMeansEveryParamIsOptional",
+            "executeAsContent_unavailableReturnsErrorMessage",
+            "executeAsContent_returnsTextContentOnSuccess",
+            "executeAsContent_returnsEmptyTextWhenResultNull",
+            "executeAsContent_returnsErrorTextOnException",
+            "liveStatus_downWhenClientNull",
+            "liveStatus_upWithToolNames",
+            "liveStatus_downOnException",
+            "close_callsClientClose",
+            "close_noopWhenClientNull",
+            "close_swallowsCloseException",
+            "forStdio_returnsUnavailableOnConnectionFailure",
+            "extractJar_throwsWhenResourceMissing",
+            "extractJar_copiesResourceToTempFile",
+            "buildToolDefinitions_extractsNumberParameter",
+            "buildToolDefinitions_extractsIntegerParameter",
+            "buildToolDefinitions_extractsBooleanParameter",
+            "buildToolDefinitions_extractsArrayParameter",
+            "buildToolDefinitions_extractsEnumParameter",
+            "buildToolDefinitions_extractsObjectParameter",
+            "buildToolDefinitions_unknownSchemaTypeReturnsEmptyDescription",
+            "buildToolDefinitions_nullSchemaYieldsNoParameters",
+            "toolDefinition_executorDelegatesBackToExecuteAsContent",
+            "buildToolDefinitions_emptyWhenAvailableTrueButClientNull",
+            "executeAsContent_unavailableWhenAvailableTrueButClientNull",
+            "buildToolDefinitions_nullPropertiesYieldsNoParameters",
+            "predicate_matchesKeywordInPrompt",
+            "predicate_noMatchOnUnrelatedPrompt",
+            "predicate_alwaysFalseWhenAllWordsAreSkipWords",
+            "predicate_falseForNullPrompt",
+            "predicate_falseForBlankPrompt",
+            "predicate_caseInsensitiveMatch",
+            "predicate_deduplicatesKeywords",
+            "predicate_filtersShortWords",
+            "parseHeaders_nullYieldsEmptyMap",
+            "parseHeaders_parsesNameAndValueTrimmingWhitespace",
+            "parseHeaders_valueMayContainColons",
+            "parseHeaders_skipsBlankNullAndMalformedEntries",
+            "parseHeaders_laterEntryOverridesEarlierSameName"
+          ],
+          "properties": [
+            "F",
+            "mockClient"
+          ],
+          "exported": false,
+          "lineCount": 542
+        }
+      ],
+      "imports": [
+        {
+          "source": "org.assertj.core.api.Assertions",
+          "specifiers": [
+            "*"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.Assertions.assertAll",
+          "specifiers": [
+            "assertAll"
+          ]
+        },
+        {
+          "source": "org.mockito.Mockito",
+          "specifiers": [
+            "*"
+          ]
+        },
+        {
+          "source": "com.fasterxml.jackson.databind.node.JsonNodeFactory",
+          "specifiers": [
+            "JsonNodeFactory"
+          ]
+        },
+        {
+          "source": "com.lantz.mcpserver.pojo.ToolDefinition",
+          "specifiers": [
+            "ToolDefinition"
+          ]
+        },
+        {
+          "source": "dev.langchain4j.agent.tool.ToolSpecification",
+          "specifiers": [
+            "ToolSpecification"
+          ]
+        },
+        {
+          "source": "dev.langchain4j.mcp.client.McpClient",
+          "specifiers": [
+            "McpClient"
+          ]
+        },
+        {
+          "source": "dev.langchain4j.model.chat.request.json.JsonArraySchema",
+          "specifiers": [
+            "JsonArraySchema"
+          ]
+        },
+        {
+          "source": "dev.langchain4j.model.chat.request.json.JsonBooleanSchema",
+          "specifiers": [
+            "JsonBooleanSchema"
+          ]
+        },
+        {
+          "source": "dev.langchain4j.model.chat.request.json.JsonEnumSchema",
+          "specifiers": [
+            "JsonEnumSchema"
+          ]
+        },
+        {
+          "source": "dev.langchain4j.model.chat.request.json.JsonIntegerSchema",
+          "specifiers": [
+            "JsonIntegerSchema"
+          ]
+        },
+        {
+          "source": "dev.langchain4j.model.chat.request.json.JsonNumberSchema",
+          "specifiers": [
+            "JsonNumberSchema"
+          ]
+        },
+        {
+          "source": "dev.langchain4j.model.chat.request.json.JsonObjectSchema",
+          "specifiers": [
+            "JsonObjectSchema"
+          ]
+        },
+        {
+          "source": "dev.langchain4j.model.chat.request.json.JsonSchemaElement",
+          "specifiers": [
+            "JsonSchemaElement"
+          ]
+        },
+        {
+          "source": "dev.langchain4j.model.chat.request.json.JsonStringSchema",
+          "specifiers": [
+            "JsonStringSchema"
+          ]
+        },
+        {
+          "source": "dev.langchain4j.service.tool.ToolExecutionResult",
+          "specifiers": [
+            "ToolExecutionResult"
+          ]
+        },
+        {
+          "source": "java.io.IOException",
+          "specifiers": [
+            "IOException"
+          ]
+        },
+        {
+          "source": "java.lang.reflect.Constructor",
+          "specifiers": [
+            "Constructor"
+          ]
+        },
+        {
+          "source": "java.nio.file.Path",
+          "specifiers": [
+            "Path"
+          ]
+        },
+        {
+          "source": "java.time.Duration",
+          "specifiers": [
+            "Duration"
+          ]
+        },
+        {
+          "source": "java.util.List",
+          "specifiers": [
+            "List"
+          ]
+        },
+        {
+          "source": "java.util.function.Predicate",
+          "specifiers": [
+            "Predicate"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.Test",
+          "specifiers": [
+            "Test"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.extension.ExtendWith",
+          "specifiers": [
+            "ExtendWith"
+          ]
+        },
+        {
+          "source": "org.mockito.Mock",
+          "specifiers": [
+            "Mock"
+          ]
+        },
+        {
+          "source": "org.mockito.junit.jupiter.MockitoExtension",
+          "specifiers": [
+            "MockitoExtension"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 573,
+      "hasStructuralAnalysis": true
+    },
+    "src/test/java/com/lantz/mcpclient/McpHttpPropertiesTest.java": {
+      "filePath": "src/test/java/com/lantz/mcpclient/McpHttpPropertiesTest.java",
+      "contentHash": "dea619866d9d12664183783830b113b85c657b8db72ea96830582876b8dc945c",
+      "functions": [
+        {
+          "name": "binder_bindsIndexedServerListWithRelaxedNamesAndNestedHeaders",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 31
+        },
+        {
+          "name": "defaults_emptyServerList",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 4
+        },
+        {
+          "name": "setServers_nullCoercedToEmpty",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 6
+        },
+        {
+          "name": "setServers_storesList",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 7
+        },
+        {
+          "name": "server_defaults",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 10
+        },
+        {
+          "name": "server_settersAndGetters",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 15
+        },
+        {
+          "name": "server_setHeadersNullCoercedToEmpty",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 6
+        }
+      ],
+      "classes": [
+        {
+          "name": "McpHttpPropertiesTest",
+          "methods": [
+            "binder_bindsIndexedServerListWithRelaxedNamesAndNestedHeaders",
+            "defaults_emptyServerList",
+            "setServers_nullCoercedToEmpty",
+            "setServers_storesList",
+            "server_defaults",
+            "server_settersAndGetters",
+            "server_setHeadersNullCoercedToEmpty"
+          ],
+          "properties": [],
+          "exported": false,
+          "lineCount": 88
+        }
+      ],
+      "imports": [
+        {
+          "source": "org.assertj.core.api.Assertions.assertThat",
+          "specifiers": [
+            "assertThat"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.Assertions.assertAll",
+          "specifiers": [
+            "assertAll"
+          ]
+        },
+        {
+          "source": "java.util.HashMap",
+          "specifiers": [
+            "HashMap"
+          ]
+        },
+        {
+          "source": "java.util.List",
+          "specifiers": [
+            "List"
+          ]
+        },
+        {
+          "source": "java.util.Map",
+          "specifiers": [
+            "Map"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.Test",
+          "specifiers": [
+            "Test"
+          ]
+        },
+        {
+          "source": "org.springframework.boot.context.properties.bind.Binder",
+          "specifiers": [
+            "Binder"
+          ]
+        },
+        {
+          "source": "org.springframework.boot.context.properties.source.MapConfigurationPropertySource",
+          "specifiers": [
+            "MapConfigurationPropertySource"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 101,
+      "hasStructuralAnalysis": true
+    },
+    "src/test/java/com/lantz/mcpserver/ToolExecutorTest.java": {
+      "filePath": "src/test/java/com/lantz/mcpserver/ToolExecutorTest.java",
+      "contentHash": "d6ef4ebfc5b2dc61d2cbadf36760f10667a7cc74f005bf16a96eff6ce83cef5f",
+      "functions": [
+        {
+          "name": "canBeUsedAsLambda",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 9
+        }
+      ],
+      "classes": [
+        {
+          "name": "ToolExecutorTest",
+          "methods": [
+            "canBeUsedAsLambda"
+          ],
+          "properties": [],
+          "exported": false,
+          "lineCount": 12
+        }
+      ],
+      "imports": [
+        {
+          "source": "org.assertj.core.api.Assertions.assertThat",
+          "specifiers": [
+            "assertThat"
+          ]
+        },
+        {
+          "source": "com.fasterxml.jackson.databind.node.JsonNodeFactory",
+          "specifiers": [
+            "JsonNodeFactory"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.Test",
+          "specifiers": [
+            "Test"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 20,
+      "hasStructuralAnalysis": true
+    },
+    "src/test/java/com/lantz/mcpserver/pojo/ToolDefinitionTest.java": {
+      "filePath": "src/test/java/com/lantz/mcpserver/pojo/ToolDefinitionTest.java",
+      "contentHash": "feeeac582dfd3316abdc729b8d42f0d45745591c8f467913d93ff4ed0c8509e9",
+      "functions": [
+        {
+          "name": "parameter_storesNameAndDescription",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 7
+        },
+        {
+          "name": "parameter_equality_basedOnFields",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 7
+        },
+        {
+          "name": "parameter_toString_containsFields",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "parameter_twoArgConstructor_defaultsToNotOptional",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "parameter_threeArgConstructor_setsOptionalFlag",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 8
+        },
+        {
+          "name": "of_returnsInstanceWithCorrectName",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "of_returnsInstanceWithCorrectDescription",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "of_returnsInstanceWithCorrectParameters",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 9
+        },
+        {
+          "name": "of_returnsInstanceWithEmptyParameters",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "constructor_nullName_throws",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "constructor_nullDescription_throws",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "constructor_nullExecutor_throws",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "constructor_nullMatcher_throws",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "parameters_isUnmodifiable",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 7
+        },
+        {
+          "name": "hasTool_returnsTrueWhenPredicateMatches",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "hasTool_returnsFalseWhenPredicateDoesNotMatch",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "hasTool_passesPromptVerbatimToPredicate",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 16
+        },
+        {
+          "name": "executeTool_invokesExecutorWithCorrectArguments",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 25
+        },
+        {
+          "name": "executeTool_propagatesRuntimeException",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 16
+        },
+        {
+          "name": "executeTool_propagatesCheckedException",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 16
+        }
+      ],
+      "classes": [
+        {
+          "name": "ToolDefinitionTest",
+          "methods": [
+            "parameter_storesNameAndDescription",
+            "parameter_equality_basedOnFields",
+            "parameter_toString_containsFields",
+            "parameter_twoArgConstructor_defaultsToNotOptional",
+            "parameter_threeArgConstructor_setsOptionalFlag",
+            "of_returnsInstanceWithCorrectName",
+            "of_returnsInstanceWithCorrectDescription",
+            "of_returnsInstanceWithCorrectParameters",
+            "of_returnsInstanceWithEmptyParameters",
+            "constructor_nullName_throws",
+            "constructor_nullDescription_throws",
+            "constructor_nullExecutor_throws",
+            "constructor_nullMatcher_throws",
+            "parameters_isUnmodifiable",
+            "hasTool_returnsTrueWhenPredicateMatches",
+            "hasTool_returnsFalseWhenPredicateDoesNotMatch",
+            "hasTool_passesPromptVerbatimToPredicate",
+            "executeTool_invokesExecutorWithCorrectArguments",
+            "executeTool_propagatesRuntimeException",
+            "executeTool_propagatesCheckedException"
+          ],
+          "properties": [],
+          "exported": false,
+          "lineCount": 196
+        }
+      ],
+      "imports": [
+        {
+          "source": "org.assertj.core.api.Assertions",
+          "specifiers": [
+            "*"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.Assertions.assertAll",
+          "specifiers": [
+            "assertAll"
+          ]
+        },
+        {
+          "source": "com.fasterxml.jackson.databind.node.JsonNodeFactory",
+          "specifiers": [
+            "JsonNodeFactory"
+          ]
+        },
+        {
+          "source": "java.util.ArrayList",
+          "specifiers": [
+            "ArrayList"
+          ]
+        },
+        {
+          "source": "java.util.List",
+          "specifiers": [
+            "List"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.Test",
+          "specifiers": [
+            "Test"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 207,
+      "hasStructuralAnalysis": true
+    },
+    "src/test/resources/mcp/dummy.jar": {
+      "filePath": "src/test/resources/mcp/dummy.jar",
+      "contentHash": "8739c76e681f900923b900c9df0ef75cf421d39cabb54650c4b9ad19b6a76d85",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 1,
+      "hasStructuralAnalysis": false
+    }
+  }
+}

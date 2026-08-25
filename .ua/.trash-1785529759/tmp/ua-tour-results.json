@@ -1,0 +1,481 @@
+{
+  "scriptCompleted": true,
+  "entryPointCandidates": [
+    {
+      "id": "document:README.md",
+      "score": 5,
+      "name": "README.md",
+      "summary": "Public-facing README explaining the mcpclient library's purpose, artifact coordinates, dependency notes, source layout, usage examples, configuration properties, and testing instructions."
+    },
+    {
+      "id": "document:CLAUDE.md",
+      "score": 2,
+      "name": "CLAUDE.md",
+      "summary": "AI-agent-oriented project reference covering build/publish commands, dependency rationale, source layout, architecture diagram, JAR-bundling conventions, configuration properties, testing approach, and cross-project rebuild instructions."
+    },
+    {
+      "id": "document:TODO.md",
+      "score": 2,
+      "name": "TODO.md",
+      "summary": "Tracks a single open technical-debt item about moving buildPromptMessage() out of ExternalMcpRegistry."
+    },
+    {
+      "id": "config:settings.gradle",
+      "score": 2,
+      "name": "settings.gradle",
+      "summary": "Minimal Gradle settings file declaring the root project name as 'mcpclient'."
+    },
+    {
+      "id": "file:gradlew.bat",
+      "score": 2,
+      "name": "gradlew.bat",
+      "summary": "Gradle wrapper launcher script for Windows."
+    }
+  ],
+  "fanInRanking": [
+    {
+      "id": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
+      "fanIn": 4,
+      "name": "ExternalMcpRegistry.java"
+    },
+    {
+      "id": "file:src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java",
+      "fanIn": 3,
+      "name": "ToolDefinition.java"
+    },
+    {
+      "id": "document:TODO.md",
+      "fanIn": 2,
+      "name": "TODO.md"
+    },
+    {
+      "id": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+      "fanIn": 2,
+      "name": "McpClientSupport.java"
+    },
+    {
+      "id": "file:src/test/java/com/lantz/mcpserver/pojo/ToolDefinitionTest.java",
+      "fanIn": 2,
+      "name": "ToolDefinitionTest.java"
+    },
+    {
+      "id": "config:build.gradle",
+      "fanIn": 2,
+      "name": "build.gradle"
+    },
+    {
+      "id": "file:src/main/java/com/lantz/mcpclient/McpHttpProperties.java",
+      "fanIn": 1,
+      "name": "McpHttpProperties.java"
+    },
+    {
+      "id": "file:src/main/java/com/lantz/mcpserver/pojo/ToolParameter.java",
+      "fanIn": 1,
+      "name": "ToolParameter.java"
+    },
+    {
+      "id": "file:src/main/java/com/lantz/mcpserver/ToolExecutor.java",
+      "fanIn": 1,
+      "name": "ToolExecutor.java"
+    },
+    {
+      "id": "file:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java",
+      "fanIn": 1,
+      "name": "ExternalMcpRegistryTest.java"
+    },
+    {
+      "id": "file:src/test/java/com/lantz/mcpclient/McpClientSupportTest.java",
+      "fanIn": 1,
+      "name": "McpClientSupportTest.java"
+    },
+    {
+      "id": "file:src/test/java/com/lantz/mcpclient/McpClientSupportHttpTest.java",
+      "fanIn": 1,
+      "name": "McpClientSupportHttpTest.java"
+    },
+    {
+      "id": "file:src/test/java/com/lantz/mcpclient/McpHttpPropertiesTest.java",
+      "fanIn": 1,
+      "name": "McpHttpPropertiesTest.java"
+    },
+    {
+      "id": "file:src/test/java/com/lantz/mcpserver/ToolExecutorTest.java",
+      "fanIn": 1,
+      "name": "ToolExecutorTest.java"
+    },
+    {
+      "id": "config:pmd-ruleset.xml",
+      "fanIn": 1,
+      "name": "pmd-ruleset.xml"
+    },
+    {
+      "id": "file:gradlew",
+      "fanIn": 1,
+      "name": "gradlew"
+    },
+    {
+      "id": "file:gradle/wrapper/gradle-wrapper.jar",
+      "fanIn": 1,
+      "name": "gradle-wrapper.jar"
+    },
+    {
+      "id": "document:README.md",
+      "fanIn": 0,
+      "name": "README.md"
+    },
+    {
+      "id": "document:CLAUDE.md",
+      "fanIn": 0,
+      "name": "CLAUDE.md"
+    },
+    {
+      "id": "file:src/main/java/com/lantz/mcpclient/McpClientAutoConfiguration.java",
+      "fanIn": 0,
+      "name": "McpClientAutoConfiguration.java"
+    }
+  ],
+  "fanOutRanking": [
+    {
+      "id": "document:README.md",
+      "fanOut": 4,
+      "name": "README.md"
+    },
+    {
+      "id": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+      "fanOut": 4,
+      "name": "McpClientSupport.java"
+    },
+    {
+      "id": "document:CLAUDE.md",
+      "fanOut": 3,
+      "name": "CLAUDE.md"
+    },
+    {
+      "id": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
+      "fanOut": 2,
+      "name": "ExternalMcpRegistry.java"
+    },
+    {
+      "id": "file:src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java",
+      "fanOut": 2,
+      "name": "ToolDefinition.java"
+    },
+    {
+      "id": "file:src/main/java/com/lantz/mcpserver/ToolExecutor.java",
+      "fanOut": 2,
+      "name": "ToolExecutor.java"
+    },
+    {
+      "id": "document:TODO.md",
+      "fanOut": 1,
+      "name": "TODO.md"
+    },
+    {
+      "id": "file:src/main/java/com/lantz/mcpclient/McpClientAutoConfiguration.java",
+      "fanOut": 1,
+      "name": "McpClientAutoConfiguration.java"
+    },
+    {
+      "id": "file:src/main/java/com/lantz/mcpclient/McpHttpProperties.java",
+      "fanOut": 1,
+      "name": "McpHttpProperties.java"
+    },
+    {
+      "id": "file:src/main/java/com/lantz/mcpserver/pojo/ToolParameter.java",
+      "fanOut": 1,
+      "name": "ToolParameter.java"
+    },
+    {
+      "id": "config:build.gradle",
+      "fanOut": 1,
+      "name": "build.gradle"
+    },
+    {
+      "id": "config:settings.gradle",
+      "fanOut": 1,
+      "name": "settings.gradle"
+    },
+    {
+      "id": "file:gradlew",
+      "fanOut": 1,
+      "name": "gradlew"
+    },
+    {
+      "id": "file:gradlew.bat",
+      "fanOut": 1,
+      "name": "gradlew.bat"
+    },
+    {
+      "id": "config:gradle/wrapper/gradle-wrapper.properties",
+      "fanOut": 1,
+      "name": "gradle-wrapper.properties"
+    },
+    {
+      "id": "file:src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports",
+      "fanOut": 0,
+      "name": "org.springframework.boot.autoconfigure.AutoConfiguration.imports"
+    },
+    {
+      "id": "file:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java",
+      "fanOut": 0,
+      "name": "ExternalMcpRegistryTest.java"
+    },
+    {
+      "id": "file:src/test/java/com/lantz/mcpclient/McpClientSupportTest.java",
+      "fanOut": 0,
+      "name": "McpClientSupportTest.java"
+    },
+    {
+      "id": "file:src/test/java/com/lantz/mcpclient/McpClientSupportHttpTest.java",
+      "fanOut": 0,
+      "name": "McpClientSupportHttpTest.java"
+    },
+    {
+      "id": "file:src/test/java/com/lantz/mcpclient/McpHttpPropertiesTest.java",
+      "fanOut": 0,
+      "name": "McpHttpPropertiesTest.java"
+    }
+  ],
+  "bfsTraversal": {
+    "startNode": "config:settings.gradle",
+    "order": [
+      "config:settings.gradle"
+    ],
+    "depthMap": {
+      "config:settings.gradle": 0
+    },
+    "byDepth": {
+      "0": [
+        "config:settings.gradle"
+      ]
+    }
+  },
+  "nonCodeFiles": {
+    "documentation": [
+      {
+        "id": "document:README.md",
+        "name": "README.md",
+        "type": "document",
+        "summary": "Public-facing README explaining the mcpclient library's purpose, artifact coordinates, dependency notes, source layout, usage examples, configuration properties, and testing instructions."
+      },
+      {
+        "id": "document:CLAUDE.md",
+        "name": "CLAUDE.md",
+        "type": "document",
+        "summary": "AI-agent-oriented project reference covering build/publish commands, dependency rationale, source layout, architecture diagram, JAR-bundling conventions, configuration properties, testing approach, and cross-project rebuild instructions."
+      },
+      {
+        "id": "document:TODO.md",
+        "name": "TODO.md",
+        "type": "document",
+        "summary": "Tracks a single open technical-debt item about moving buildPromptMessage() out of ExternalMcpRegistry."
+      }
+    ],
+    "infrastructure": [],
+    "data": [],
+    "config": [
+      {
+        "id": "config:build.gradle",
+        "name": "build.gradle",
+        "type": "config",
+        "summary": "Gradle build script configuring mcpclient as a java-library with Spotless, PMD, OWASP dependency-check, Jacoco coverage gates, Javadoc expansion, and maven-publish."
+      },
+      {
+        "id": "config:pmd-ruleset.xml",
+        "name": "pmd-ruleset.xml",
+        "type": "config",
+        "summary": "PMD static-analysis ruleset."
+      },
+      {
+        "id": "config:settings.gradle",
+        "name": "settings.gradle",
+        "type": "config",
+        "summary": "Minimal Gradle settings file declaring the root project name as 'mcpclient'."
+      },
+      {
+        "id": "config:gradle/wrapper/gradle-wrapper.properties",
+        "name": "gradle-wrapper.properties",
+        "type": "config",
+        "summary": "Gradle Wrapper configuration pinning the project's build to Gradle 9.2.1."
+      }
+    ]
+  },
+  "clusters": [
+    {
+      "nodes": [
+        "file:src/main/java/com/lantz/mcpserver/ToolExecutor.java",
+        "file:src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java"
+      ],
+      "edgeCount": 2
+    }
+  ],
+  "layers": {
+    "count": 6,
+    "list": [
+      {
+        "id": "layer:client-connection",
+        "name": "Client Connection & Registry",
+        "description": "Core runtime logic that discovers MCP server JARs on the classpath, launches or connects to each external MCP server (stdio or HTTP), and aggregates their tools into a single registry."
+      },
+      {
+        "id": "layer:config",
+        "name": "Spring Configuration",
+        "description": "Spring Boot auto-configuration and @ConfigurationProperties binding that wire ExternalMcpRegistry and its HTTP server list into any consuming Spring Boot application."
+      },
+      {
+        "id": "layer:shared-contract",
+        "name": "Shared Tool Contract",
+        "description": "Immutable data-model and functional-interface types (ToolDefinition, ToolParameter, ToolExecutor) that define the tool representation shared transitively with the sibling com.lantz:mcpserver library."
+      },
+      {
+        "id": "layer:test",
+        "name": "Tests",
+        "description": "Unit and integration test suites covering the registry, client support, HTTP/SSE transport, configuration-property binding, and shared contract types, plus a test-fixture JAR for classpath-scanning tests."
+      },
+      {
+        "id": "layer:documentation",
+        "name": "Documentation",
+        "description": "Project reference material for AI agents and human developers describing the library's purpose, usage, and architecture, plus an open technical-debt tracker."
+      },
+      {
+        "id": "layer:build-system",
+        "name": "Build System",
+        "description": "Gradle build script, wrapper scripts and binary, and static-analysis/tooling configuration governing how the library is compiled, quality-gated, and published to Maven."
+      }
+    ]
+  },
+  "nodeSummaryIndex": {
+    "document:README.md": {
+      "name": "README.md",
+      "type": "document",
+      "summary": "Public-facing README explaining the mcpclient library's purpose, artifact coordinates, dependency notes, source layout, usage examples, configuration properties, and testing instructions."
+    },
+    "document:CLAUDE.md": {
+      "name": "CLAUDE.md",
+      "type": "document",
+      "summary": "AI-agent-oriented project reference covering build/publish commands, dependency rationale, source layout, architecture diagram, JAR-bundling conventions, configuration properties, testing approach, and cross-project rebuild instructions."
+    },
+    "document:TODO.md": {
+      "name": "TODO.md",
+      "type": "document",
+      "summary": "Tracks a single open technical-debt item about moving buildPromptMessage() out of ExternalMcpRegistry."
+    },
+    "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java": {
+      "name": "ExternalMcpRegistry.java",
+      "type": "file",
+      "summary": "Spring @Component that discovers MCP server JARs on the classpath at startup, launches each as a stdio subprocess, connects each configured HTTP MCP server, and aggregates all their tool definitions into a single registry with lifecycle-managed cleanup."
+    },
+    "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java": {
+      "name": "McpClientSupport.java",
+      "type": "file",
+      "summary": "Wraps a single connection to one external MCP server (stdio via LangChain4j DefaultMcpClient, or HTTP via StreamableHttpMcpClient), converting the server's tool specs into ToolDefinition objects and executing tool calls."
+    },
+    "file:src/main/java/com/lantz/mcpclient/McpClientAutoConfiguration.java": {
+      "name": "McpClientAutoConfiguration.java",
+      "type": "file",
+      "summary": "Spring Boot @AutoConfiguration that registers the ExternalMcpRegistry bean (unless one already exists) and enables McpHttpProperties binding; activated via META-INF/spring/...AutoConfiguration.imports."
+    },
+    "file:src/main/java/com/lantz/mcpclient/McpHttpProperties.java": {
+      "name": "McpHttpProperties.java",
+      "type": "file",
+      "summary": "Spring @ConfigurationProperties(prefix=\"mcp.http\") class binding an indexed list of external HTTP MCP server definitions (name, url, enabled, timeout-seconds, headers)."
+    },
+    "file:src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports": {
+      "name": "org.springframework.boot.autoconfigure.AutoConfiguration.imports",
+      "type": "file",
+      "summary": "Spring Boot 3 auto-configuration registration file listing McpClientAutoConfiguration."
+    },
+    "file:src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java": {
+      "name": "ToolDefinition.java",
+      "type": "file",
+      "summary": "Immutable POJO describing one callable MCP tool — name, description, parameters, a matcher predicate, an executor, and an optional source — used as the shared tool representation across the mcpclient/mcpserver ecosystem."
+    },
+    "file:src/main/java/com/lantz/mcpserver/pojo/ToolParameter.java": {
+      "name": "ToolParameter.java",
+      "type": "file",
+      "summary": "Immutable record describing a single MCP tool input parameter (name, description, optional flag)."
+    },
+    "file:src/main/java/com/lantz/mcpserver/ToolExecutor.java": {
+      "name": "ToolExecutor.java",
+      "type": "file",
+      "summary": "Defines the @FunctionalInterface contract implemented by every tool backend to perform the actual invocation of an MCP tool call given JSON arguments and a memory key."
+    },
+    "file:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java": {
+      "name": "ExternalMcpRegistryTest.java",
+      "type": "file",
+      "summary": "Unit test suite for ExternalMcpRegistry covering stdio JAR discovery, HTTP server connection, client lifecycle, prompt-message building, and JAR-name parsing."
+    },
+    "file:src/test/java/com/lantz/mcpclient/McpClientSupportTest.java": {
+      "name": "McpClientSupportTest.java",
+      "type": "file",
+      "summary": "Comprehensive unit test suite for McpClientSupport covering availability, tool-definition building, execution, live status, cleanup, JAR extraction, keyword-matching, and header parsing."
+    },
+    "file:src/test/java/com/lantz/mcpclient/McpClientSupportHttpTest.java": {
+      "name": "McpClientSupportHttpTest.java",
+      "type": "file",
+      "summary": "Integration-style test suite standing up an in-process HttpServer to exercise the Streamable HTTP transport, SSE responses, auth headers, and JSON-RPC error handling."
+    },
+    "file:src/test/java/com/lantz/mcpclient/McpHttpPropertiesTest.java": {
+      "name": "McpHttpPropertiesTest.java",
+      "type": "file",
+      "summary": "Unit tests for McpHttpProperties covering Spring Binder-based indexed-list binding."
+    },
+    "file:src/test/java/com/lantz/mcpserver/ToolExecutorTest.java": {
+      "name": "ToolExecutorTest.java",
+      "type": "file",
+      "summary": "Single-test suite verifying the ToolExecutor functional interface as a lambda."
+    },
+    "file:src/test/java/com/lantz/mcpserver/pojo/ToolDefinitionTest.java": {
+      "name": "ToolDefinitionTest.java",
+      "type": "file",
+      "summary": "Extensive unit test suite for ToolParameter and ToolDefinition."
+    },
+    "file:src/test/resources/mcp/dummy.jar": {
+      "name": "dummy.jar",
+      "type": "file",
+      "summary": "Minimal test-fixture JAR for classpath scanning tests."
+    },
+    "config:build.gradle": {
+      "name": "build.gradle",
+      "type": "config",
+      "summary": "Gradle build script configuring mcpclient as a java-library with Spotless, PMD, OWASP dependency-check, Jacoco coverage gates, Javadoc expansion, and maven-publish."
+    },
+    "config:pmd-ruleset.xml": {
+      "name": "pmd-ruleset.xml",
+      "type": "config",
+      "summary": "PMD static-analysis ruleset."
+    },
+    "config:settings.gradle": {
+      "name": "settings.gradle",
+      "type": "config",
+      "summary": "Minimal Gradle settings file declaring the root project name as 'mcpclient'."
+    },
+    "file:gradlew": {
+      "name": "gradlew",
+      "type": "file",
+      "summary": "POSIX shell launcher script for the Gradle Wrapper."
+    },
+    "file:gradlew.bat": {
+      "name": "gradlew.bat",
+      "type": "file",
+      "summary": "Gradle wrapper launcher script for Windows."
+    },
+    "config:gradle/wrapper/gradle-wrapper.properties": {
+      "name": "gradle-wrapper.properties",
+      "type": "config",
+      "summary": "Gradle Wrapper configuration pinning the project's build to Gradle 9.2.1."
+    },
+    "file:gradle/wrapper/gradle-wrapper.jar": {
+      "name": "gradle-wrapper.jar",
+      "type": "file",
+      "summary": "Binary Gradle Wrapper bootstrap JAR."
+    },
+    "file:.ua/.understandignore": {
+      "name": ".understandignore",
+      "type": "file",
+      "summary": "Understand-Anything tool's own ignore-pattern configuration."
+    }
+  },
+  "totalNodes": 26,
+  "totalEdges": 28
+}

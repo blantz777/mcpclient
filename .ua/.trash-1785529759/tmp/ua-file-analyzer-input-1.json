@@ -1,0 +1,19 @@
+{
+  "projectRoot": "/Users/brian/git/mcpclient",
+  "batchFiles": [
+    {"path": "src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java", "language": "java", "sizeLines": 310, "fileCategory": "code"},
+    {"path": "src/main/java/com/lantz/mcpserver/ToolExecutor.java", "language": "java", "sizeLines": 39, "fileCategory": "code"},
+    {"path": "src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java", "language": "java", "sizeLines": 233, "fileCategory": "code"},
+    {"path": "src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java", "language": "java", "sizeLines": 432, "fileCategory": "code"},
+    {"path": "src/test/java/com/lantz/mcpclient/McpClientSupportHttpTest.java", "language": "java", "sizeLines": 526, "fileCategory": "code"},
+    {"path": "src/test/java/com/lantz/mcpclient/McpClientSupportTest.java", "language": "java", "sizeLines": 572, "fileCategory": "code"}
+  ],
+  "batchImportData": {
+    "src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java": ["src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java"],
+    "src/main/java/com/lantz/mcpserver/ToolExecutor.java": ["src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java"],
+    "src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java": ["src/main/java/com/lantz/mcpserver/ToolExecutor.java"],
+    "src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java": ["src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java"],
+    "src/test/java/com/lantz/mcpclient/McpClientSupportHttpTest.java": ["src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java"],
+    "src/test/java/com/lantz/mcpclient/McpClientSupportTest.java": ["src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java"]
+  }
+}

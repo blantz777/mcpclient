@@ -1,0 +1,69 @@
+[
+  {
+    "order": 1,
+    "title": "Project Overview",
+    "description": "mcpclient is a reusable Spring Boot library that lets an application consume tools from external MCP (Model Context Protocol) servers, complementing the sibling com.lantz:mcpserver library which serves tools. The README explains the core use case: a routing application that has its own internal tools and wants to blend in tools from out-of-process servers (weather APIs, database lookups, sandboxes) through a single catalogue. Keep the phrase 'discover, launch/connect, call, expose as ToolDefinition' in mind — it is the whole library's job description and the spine of this tour.",
+    "nodeIds": ["document:README.md"]
+  },
+  {
+    "order": 2,
+    "title": "The Runtime Bootstrap: ExternalMcpRegistry",
+    "description": "ExternalMcpRegistry is the library's conceptual entry point and, per the graph's fan-in ranking, its most depended-upon class. As a Spring @Component, its @PostConstruct method scans the classpath for bundled MCP server JARs (classpath:/mcp/*.jar), launches each as a stdio subprocess, connects any configured HTTP MCP servers, and aggregates every resulting tool into one registry. @PreDestroy handles graceful shutdown of every open client, and its createStdioClient()/createHttpClient() methods are deliberately protected so tests can subclass the registry instead of spawning real processes.",
+    "nodeIds": ["file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java"],
+    "languageLesson": "Java lifecycle annotations: @PostConstruct runs after Spring finishes dependency injection, @PreDestroy runs during bean shutdown. Marking factory methods 'protected' rather than 'private' is a common Java testability pattern — it lets test subclasses override behavior without exposing the methods as public API."
+  },
+  {
+    "order": 3,
+    "title": "One Connection, Two Transports: McpClientSupport",
+    "description": "Where ExternalMcpRegistry orchestrates the fleet, McpClientSupport wraps a single connection to one external MCP server. It has the highest fan-out of any code file in the project, reflecting its role as the transport-agnostic core: forStdio() wires up LangChain4j's DefaultMcpClient over a subprocess, while forHttp() drives a custom Streamable HTTP/SSE transport. Both paths converge on buildToolDefinitions(), which turns the server's advertised tool specs into the same ToolDefinition objects the registry aggregates from Step 2.",
+    "nodeIds": ["file:src/main/java/com/lantz/mcpclient/McpClientSupport.java"],
+    "languageLesson": "Static factory methods (forStdio/forHttp) are a common Java alternative to public constructors — they give each construction path a descriptive name and let the class hide which concrete transport implementation is used internally."
+  },
+  {
+    "order": 4,
+    "title": "Spring Auto-Configuration Wiring",
+    "description": "McpClientAutoConfiguration is how this library plugs itself into any consuming Spring Boot application without manual bean declarations. It registers ExternalMcpRegistry as a bean only if the consuming app hasn't already defined one, and enables McpHttpProperties binding. The AutoConfiguration.imports file is what actually activates it — Spring Boot 3 scans this file at startup instead of the older spring.factories mechanism.",
+    "nodeIds": ["file:src/main/java/com/lantz/mcpclient/McpClientAutoConfiguration.java", "file:src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports"],
+    "languageLesson": "Spring Boot 3 replaced the legacy META-INF/spring.factories file with META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports — a plain newline-separated list of fully-qualified @AutoConfiguration class names, auto-discovered on the classpath. @ConditionalOnMissingBean lets a library provide a sane default while still yielding to an app-defined bean of the same type."
+  },
+  {
+    "order": 5,
+    "title": "Configuring External HTTP Servers",
+    "description": "McpHttpProperties binds the mcp.http.servers[N] configuration block from Step 4's auto-configuration into a typed, indexed list — each entry carrying a name, url, enabled flag, timeout override, and auth headers. This is what lets a consuming application declare any number of HTTP-based MCP servers purely through application.properties, without touching Java code. ExternalMcpRegistry (Step 2) reads this bound list at startup and calls createHttpClient() for each enabled entry.",
+    "nodeIds": ["file:src/main/java/com/lantz/mcpclient/McpHttpProperties.java"],
+    "languageLesson": "Spring's @ConfigurationProperties supports indexed list binding: properties like mcp.http.servers[0].name and mcp.http.servers[1].name automatically populate a List<T> field, one element per index, without any custom parsing code."
+  },
+  {
+    "order": 6,
+    "title": "The Shared Tool Contract",
+    "description": "ToolDefinition, ToolParameter, and ToolExecutor form the vocabulary every part of this library speaks in — and, per the CLAUDE.md notes, the same types are reused transitively by the sibling com.lantz:mcpserver library. ToolDefinition is an immutable POJO bundling a tool's name, description, parameter list, a keyword-derived matcher predicate, and an executor; ToolExecutor is the @FunctionalInterface that actually performs the call. Both McpClientSupport (Step 3) and ExternalMcpRegistry (Step 2) produce and consume these types, which is why they show the tightest mutual coupling of any files in the codebase.",
+    "nodeIds": ["file:src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java", "file:src/main/java/com/lantz/mcpserver/ToolExecutor.java", "file:src/main/java/com/lantz/mcpserver/pojo/ToolParameter.java"],
+    "languageLesson": "@FunctionalInterface marks an interface with exactly one abstract method, making it a valid target for lambda expressions. Combined with immutable POJOs/records for the data side, this is a common Java pattern for representing 'data plus behavior' without full class hierarchies."
+  },
+  {
+    "order": 7,
+    "title": "The Architecture Reference: CLAUDE.md",
+    "description": "Having walked through the registry, the connection wrapper, the Spring wiring, and the shared contract, CLAUDE.md now reads as a map of territory you've already covered. It documents both ExternalMcpRegistry and McpClientSupport directly, and lays out the full call chain from McpClientAutoConfiguration down through each transport to buildToolDefinitions() in one architecture diagram. It also explains a design decision worth internalizing: mcpclient deliberately has no dependency on com.lantz:mcpserver, so the shared pojo types from Step 6 are owned here and flow outward, not the reverse.",
+    "nodeIds": ["document:CLAUDE.md"]
+  },
+  {
+    "order": 8,
+    "title": "Known Technical Debt: TODO.md",
+    "description": "TODO.md documents a single open item directly tied to ExternalMcpRegistry from Step 2: the buildPromptMessage() switch statement is application-specific logic that has leaked into this general-purpose library and should move out to the consuming application instead. It's a small file, but it's a useful lens on the project's design philosophy — this library aims to stay a thin, reusable transport/aggregation layer, not accumulate business logic that belongs to whoever consumes it.",
+    "nodeIds": ["document:TODO.md"]
+  },
+  {
+    "order": 9,
+    "title": "Testing Without Real Subprocesses",
+    "description": "The test suite validates every layer covered so far while deliberately avoiding real subprocesses or sockets. ExternalMcpRegistryTest exercises JAR discovery and lifecycle by subclassing the registry's protected createStdioClient()/createHttpClient() hooks from Step 2; McpClientSupportTest drives the stdio path via reflection on its package-private constructor; McpClientSupportHttpTest instead stands up a real in-process HttpServer to exercise the Streamable HTTP/SSE transport from Step 3 end-to-end; McpHttpPropertiesTest verifies the indexed-list binding from Step 5 using Spring's Binder directly.",
+    "nodeIds": ["file:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java", "file:src/test/java/com/lantz/mcpclient/McpClientSupportTest.java", "file:src/test/java/com/lantz/mcpclient/McpClientSupportHttpTest.java", "file:src/test/java/com/lantz/mcpclient/McpHttpPropertiesTest.java"],
+    "languageLesson": "Testing protected/package-private members via subclassing or reflection (ReflectionTestUtils, getDeclaredConstructor().setAccessible(true)) is a common Java pattern for unit-testing code that intentionally hides its construction details from public API consumers."
+  },
+  {
+    "order": 10,
+    "title": "Build System & Quality Gates",
+    "description": "build.gradle ties everything together: it configures mcpclient as a java-library with Spotless formatting, PMD static analysis (governed by pmd-ruleset.xml), OWASP dependency-check, and a Jacoco coverage gate that fails the build unless both line and branch coverage stay at or above 0.95 — which is exactly why Step 9's test suite is so thorough. settings.gradle names the root project, and the Gradle wrapper scripts/JAR pin the build to a specific Gradle version so every contributor builds with the same toolchain before the artifact is published as com.lantz:mcpclient to Maven.",
+    "nodeIds": ["config:build.gradle", "config:pmd-ruleset.xml", "config:settings.gradle", "config:gradle/wrapper/gradle-wrapper.properties"],
+    "languageLesson": "Gradle build scripts declare plugins, dependency configurations (api vs compileOnly vs implementation), and verification tasks like jacocoTestCoverageVerification that can gate the 'check' task — failing CI if coverage regresses, rather than just reporting it."
+  }
+]

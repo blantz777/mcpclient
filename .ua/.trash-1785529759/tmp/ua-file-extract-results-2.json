@@ -1,0 +1,176 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 3,
+  "filesSkipped": [
+    "build.gradle",
+    "gradlew.bat",
+    "pmd-ruleset.xml",
+    "settings.gradle"
+  ],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 3,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 0,
+      "failed": 0,
+      "skipped": 3
+    }
+  },
+  "results": [
+    {
+      "path": "CLAUDE.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 198,
+      "nonEmptyLines": 166,
+      "sections": [
+        {
+          "heading": "mcpclient — MCP Client Library",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "Build & publish",
+          "level": 2,
+          "line": 8
+        },
+        {
+          "heading": "Key dependency notes",
+          "level": 2,
+          "line": 24
+        },
+        {
+          "heading": "Source layout",
+          "level": 2,
+          "line": 38
+        },
+        {
+          "heading": "Architecture",
+          "level": 2,
+          "line": 84
+        },
+        {
+          "heading": "Bundling MCP server JARs",
+          "level": 2,
+          "line": 119
+        },
+        {
+          "heading": "Configuration properties",
+          "level": 2,
+          "line": 136
+        },
+        {
+          "heading": "Testing approach",
+          "level": 2,
+          "line": 160
+        },
+        {
+          "heading": "Rebuilding after changes",
+          "level": 2,
+          "line": 181
+        },
+        {
+          "heading": "Open items",
+          "level": 2,
+          "line": 194
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 10
+      }
+    },
+    {
+      "path": "README.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 263,
+      "nonEmptyLines": 209,
+      "sections": [
+        {
+          "heading": "mcpclient — MCP Client Library",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "Artifact coordinates",
+          "level": 2,
+          "line": 18
+        },
+        {
+          "heading": "Build & publish",
+          "level": 2,
+          "line": 24
+        },
+        {
+          "heading": "Key dependency notes",
+          "level": 2,
+          "line": 34
+        },
+        {
+          "heading": "Source layout",
+          "level": 2,
+          "line": 50
+        },
+        {
+          "heading": "Standalone usage (without mcpserver)",
+          "level": 2,
+          "line": 81
+        },
+        {
+          "heading": "Usage with mcpserver",
+          "level": 2,
+          "line": 175
+        },
+        {
+          "heading": "Architecture",
+          "level": 2,
+          "line": 232
+        },
+        {
+          "heading": "Testing",
+          "level": 2,
+          "line": 252
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 9
+      }
+    },
+    {
+      "path": "TODO.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 45,
+      "nonEmptyLines": 37,
+      "sections": [
+        {
+          "heading": "TODO",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "Move application-specific prompt logic out of ExternalMcpRegistry",
+          "level": 2,
+          "line": 3
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 2
+      }
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "projectRoot": "/Users/brian/git/mcpclient",
+  "batchFiles": [
+    {"path": "CLAUDE.md", "language": "markdown", "sizeLines": 198, "fileCategory": "docs"},
+    {"path": "README.md", "language": "markdown", "sizeLines": 263, "fileCategory": "docs"},
+    {"path": "TODO.md", "language": "markdown", "sizeLines": 45, "fileCategory": "docs"},
+    {"path": "build.gradle", "language": "gradle", "sizeLines": 152, "fileCategory": "config"},
+    {"path": "gradlew.bat", "language": "batch", "sizeLines": 93, "fileCategory": "script"},
+    {"path": "pmd-ruleset.xml", "language": "xml", "sizeLines": 70, "fileCategory": "config"},
+    {"path": "settings.gradle", "language": "gradle", "sizeLines": 1, "fileCategory": "config"}
+  ],
+  "batchImportData": {
+    "CLAUDE.md": [],
+    "README.md": [],
+    "TODO.md": [],
+    "build.gradle": [],
+    "gradlew.bat": [],
+    "pmd-ruleset.xml": [],
+    "settings.gradle": []
+  }
+}

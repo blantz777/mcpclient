@@ -4,4 +4,6 @@ javadoc/
 *.class
 .DS_Store
 .idea/
+.ua/intermediate/
+.ua/diff-overlay.json
 

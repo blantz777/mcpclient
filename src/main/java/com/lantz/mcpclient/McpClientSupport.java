@@ -287,6 +287,7 @@ public final class McpClientSupport implements AutoCloseable {
           name,
           toolName,
           result != null ? result.length() : 0);
+      logMeta(toolName, executionResult);
 
       return factory
           .arrayNode()
@@ -301,6 +302,29 @@ public final class McpClientSupport implements AutoCloseable {
                   .objectNode()
                   .put("type", "text")
                   .put("text", "Tool execution failed: " + e.getMessage()));
+    }
+  }
+
+  /**
+   * Logs the tool result's {@code _meta} attributes, if the server sent any.
+   *
+   * <p>Since langchain4j-mcp 1.19.0, {@link ToolExecutionResult#attributes()} is populated from the
+   * MCP {@code tools/call} response's {@code _meta} field (previously always empty for MCP-sourced
+   * results). There is no channel to propagate this further — {@link ToolDefinition#executeTool()}
+   * returns a plain {@link ArrayNode} of content blocks with no metadata slot — so this is
+   * observability only: a visible record of what a server attached, in case it becomes relevant to
+   * a future tool.
+   *
+   * @param toolName the tool that was called, for the log line
+   * @param executionResult the result to inspect; a {@code null} result is a no-op
+   */
+  private void logMeta(final String toolName, final ToolExecutionResult executionResult) {
+    if (executionResult == null) {
+      return;
+    }
+    final Map<String, Object> attributes = executionResult.attributes();
+    if (attributes != null && !attributes.isEmpty()) {
+      log.info("McpClientSupport[{}]: tool='{}' _meta={}", name, toolName, attributes);
     }
   }
 
@@ -494,11 +518,17 @@ public final class McpClientSupport implements AutoCloseable {
     if (keywords.isEmpty()) {
       result = prompt -> false;
     } else {
+      // A single generic word (e.g. "review", "comment") is enough to false-positive on an
+      // unrelated prompt once a tool name decomposes into three or more keywords — require a
+      // majority (capped at 3) in that case. Short, specific two-word names (e.g.
+      // "weather"/"forecast") keep matching on any one keyword, since either alone is a strong
+      // enough signal and follow-up prompts often carry only one of the two.
+      final int required = keywords.size() <= 2 ? 1 : Math.min(3, (keywords.size() + 1) / 2);
       result =
           prompt -> {
             if (prompt == null || prompt.isBlank()) return false;
             final String lower = prompt.toLowerCase(Locale.ROOT);
-            return keywords.stream().anyMatch(lower::contains);
+            return keywords.stream().filter(lower::contains).count() >= required;
           };
     }
     return result;

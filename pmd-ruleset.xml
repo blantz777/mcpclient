@@ -63,7 +63,7 @@
   <rule ref="category/java/bestpractices.xml/UnusedPrivateMethod">
     <properties>
       <property name="ignoredAnnotations"
-        value="java.lang.Deprecated|org.springframework.test.context.DynamicPropertySource"/>
+        value="java.lang.Deprecated,org.springframework.test.context.DynamicPropertySource"/>
     </properties>
   </rule>
 </ruleset>

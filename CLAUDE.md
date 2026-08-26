@@ -14,7 +14,7 @@ application.
 ```
 
 The `check` task fails the build unless **LINE ≥ 0.95 AND BRANCH ≥ 0.95** (enforced by
-`jacocoTestCoverageVerification` in `build.gradle`). Current actuals are ≈ 0.963 line / 0.964
+`jacocoTestCoverageVerification` in `build.gradle`). Current actuals are ≈ 0.968 line / 0.971
 branch.
 
 Artifact coordinates: **`com.lantz:mcpclient:1.0.0`**
@@ -27,8 +27,13 @@ Javadoc is automatically expanded to `javadoc/` after every build.
   annotations. These are provided at runtime by any Spring Boot application.
 - **`api` Jackson** — `jackson-databind` is part of the public API (`JsonNode` in executor
   signatures). Declared `api` so consumers get it transitively without a separate declaration.
-- **`api` LangChain4j MCP** — `langchain4j-mcp:1.0.0-beta1` wraps `McpClient`;
-  consumers share the same LangChain4j types transitively.
+- **`api` LangChain4j MCP** — `langchain4j-mcp:1.19.0-beta29` wraps `McpClient`;
+  consumers share the same LangChain4j types transitively. MCP-related LangChain4j artifacts
+  (`langchain4j-mcp`, `langchain4j-spring-boot-starter`, `langchain4j-ollama-spring-boot-starter`)
+  stay on a separate beta version line from the main `langchain4j-bom` version — a plain
+  `langchain4j-bom:1.19.0` import resolves `langchain4j-mcp` to `1.19.0-beta29` internally
+  (`langchain4j.beta.version` in the BOM's own POM), so this project's directly-pinned
+  `langchain4jVersion` must track that beta suffix, not the bom version, when upgrading.
 - **No dependency on `com.lantz:mcpserver`** — the pojo types (`ToolDefinition`,
   `ToolParameter`, `ToolExecutor`) are owned here. `com.lantz:mcpserver ≥ 1.4.0`
   declares this library as `api`, making mcpclient a transitive dependency of mcpserver.
@@ -49,19 +54,13 @@ src/main/java/
     ├── McpClientSupport.java       One connection to one MCP server (stdio or HTTP transport)
     │                               forStdio() / forHttp(name, baseUrl, timeout, headers) factories
     │                               buildToolDefinitions() — calls listTools(), converts to ToolDefinition
-    │                               executeAsContent() — calls tools/call, returns ArrayNode
+    │                               executeAsContent() — calls tools/call, returns ArrayNode;
+    │                               logs any tool-result `_meta` (ToolExecutionResult.attributes(),
+    │                               populated by langchain4j-mcp since 1.19.0) at INFO — observability
+    │                               only, there is no channel to propagate it further
     │                               liveStatus() — synchronous round-trip health check ("up [...]"/"down")
     │                               extractJar(classpathPath) — extracts a bundled JAR to a temp file
     │                               predicateFromName() — auto-derives hasTool keyword predicate
-    ├── StreamableHttpMcpClient.java  package-private McpClient — the Streamable HTTP transport.
-    │                               connect/initialize handshake, POST /mcp JSON-RPC, Mcp-Session-Id
-    │                               capture, parseHeaders() ("Name: Value" → request headers).
-    │                               Negotiates Accept: application/json, text/event-stream and
-    │                               handles both plain-JSON and SSE responses.
-    ├── SseSupport.java             package-private — parses SSE (text/event-stream) response
-    │                               frames, unwrapping the embedded JSON-RPC message.
-    ├── McpJsonSchemaParser.java    package-private — converts an MCP tool inputSchema (over HTTP)
-    │                               into a langchain4j ToolSpecification.
     ├── McpHttpProperties.java      @ConfigurationProperties("mcp.http") — binds mcp.http.servers[*]
     │                               (name, url, enabled, timeout-seconds, headers[]).
     ├── ExternalMcpRegistry.java    @Component — scans classpath:/mcp/*.jar at @PostConstruct,
@@ -75,11 +74,13 @@ src/main/java/
                                     META-INF/spring/...AutoConfiguration.imports
 ```
 
-The HTTP transport was split out of `McpClientSupport` into three package-private top-level
-classes — `StreamableHttpMcpClient` (transport / handshake / session id / header parsing),
-`SseSupport` (SSE frame parsing), and `McpJsonSchemaParser` (inputSchema → `ToolSpecification`).
-`McpClientSupport.forHttp(name, baseUrl, timeout, headers)` constructs the
-`StreamableHttpMcpClient`; `McpClientSupport` no longer contains the HTTP client inline.
+Both transports are LangChain4j's own — `McpClientSupport` no longer hand-rolls any wire-protocol
+code. `forStdio()` builds a `StdioMcpTransport` and `forHttp()` builds a `StreamableHttpMcpTransport`
+(`dev.langchain4j.mcp.client.transport.*`); either is wrapped in a `DefaultMcpClient` that owns the
+`initialize` handshake, protocol-version negotiation, `Mcp-Session-Id` handling, SSE parsing, and
+inputSchema → `ToolSpecification` conversion. (An earlier version of this library implemented all of
+that itself in now-deleted `StreamableHttpMcpClient`/`SseSupport`/`McpJsonSchemaParser` classes —
+removed when LangChain4j's own MCP client became capable enough to replace them.)
 
 ## Architecture
 
@@ -100,11 +101,9 @@ ExternalMcpRegistry (@PostConstruct init)
     └── for each enabled mcp.http.servers[N]:
         createHttpClient(name, url, timeout, headers)   ← protected; override in tests
               └── McpClientSupport.forHttp(name, url, timeout, headers)
-                      │  new StreamableHttpMcpClient (custom HTTP/1.1 JSON-RPC impl)
+                      │  StreamableHttpMcpTransport + DefaultMcpClient (LangChain4j)
                       │  parseHeaders(headers) → extra auth headers on every request
-                      │  Accept: application/json, text/event-stream (handles plain JSON + SSE)
-                      │  POST /mcp initialize → Mcp-Session-Id header
-                      │  POST /mcp tools/list → McpJsonSchemaParser → ToolSpecification list
+                      │  initialize handshake → protocol-version auto-detect (see below)
                       └── buildToolDefinitions() → List<ToolDefinition>
 
 ToolDefinition (per tool)
@@ -115,6 +114,27 @@ ToolDefinition (per tool)
     hasTool(prompt)    → Predicate<String>   (auto-derived from tool name keywords)
     executeTool(args, memoryKey) → ArrayNode   (delegates to McpClientSupport.executeAsContent)
 ```
+
+## MCP protocol version compatibility
+
+This library's servers (`mcpsample`, `git-agent`, anything built on `com.lantz:mcpserver`) all
+implement MCP protocol revision **2024-11-05** (see `mcpserver`'s own CLAUDE.md). Since
+langchain4j-mcp 1.19.0, `DefaultMcpClient` defaults to a "modern-first" auto-detect: it probes with
+a `server/discover` call (2026-07-28 spec), and on any non-modern-specific error code falls back to
+a fixed legacy `initialize` at protocol version `"2025-11-25"` — it does **not** auto-detect all the
+way down to `2024-11-05` (a `PROTOCOL_VERSION_LEGACY_OLD` constant exists but is only used when
+`.protocolVersion("2024-11-05")` is set explicitly).
+
+This still works against our 2024-11-05 servers: `McpService`'s dispatch table returns the standard
+JSON-RPC `-32601` ("method not found") for unrecognized methods like `server/discover`, which is
+not one of langchain4j-mcp's modern-error codes (`-32020/-32021/-32022`), so the client correctly
+falls back to legacy `initialize`. The legacy path sends `protocolVersion: "2025-11-25"` but never
+validates the server's response against it — it just parses `capabilities` and proceeds — so the
+mismatch with our server's declared `"2024-11-05"` is silently tolerated. Verified with a live
+round-trip smoke test (both `forStdio` and `forHttp`, against `mcpsample`) after the 1.19.0 upgrade;
+no explicit `.protocolVersion(...)` pin was needed. If a future langchain4j-mcp release tightens
+this validation, pin `.protocolVersion("2025-11-25")` (or `"2024-11-05"`, which routes through the
+same legacy path) in `McpClientSupport.forStdio`/`forHttp` to skip the auto-detect probe entirely.
 
 ## Bundling MCP server JARs
 
@@ -163,9 +183,9 @@ mcp.http.servers[1].headers[0]=X-API-Key: my-secret-key
   `createHttpClient()` are `protected` so tests subclass the registry and return a mock
   `McpClientSupport` instead of launching a JAR or opening a real socket.
 - **HTTP transport against a real local server** — `McpClientSupportHttpTest` stands up an
-  in-process `com.sun.net.httpserver.HttpServer` to exercise `StreamableHttpMcpClient`,
-  `SseSupport`, and `McpJsonSchemaParser` (both plain-JSON and SSE responses, session id,
-  auth headers, error paths).
+  in-process `com.sun.net.httpserver.HttpServer` to exercise `McpClientSupport.forHttp()` end to
+  end through LangChain4j's own `StreamableHttpMcpTransport` + `DefaultMcpClient` (both plain-JSON
+  and SSE responses, session id, auth headers, error paths).
 - **`ReflectionTestUtils`** — used to inject `@Value` fields (`toolTimeoutSeconds`,
   `clientVersion`) and the `resourceResolver` into the registry without starting a Spring
   context.
@@ -176,7 +196,7 @@ mcp.http.servers[1].headers[0]=X-API-Key: my-secret-key
   `getDeclaredConstructor(...).setAccessible(true)` to build available/unavailable
   instances for testing without going through the full stdio handshake.
 - **Coverage gate** — Jacoco `jacocoTestCoverageVerification` enforces **LINE ≥ 0.95 AND
-  BRANCH ≥ 0.95**, wired into the `check` task. Current actuals ≈ 0.963 line / 0.964 branch.
+  BRANCH ≥ 0.95**, wired into the `check` task. Current actuals ≈ 0.968 line / 0.971 branch.
 
 ## Rebuilding after changes
 
@@ -188,7 +208,7 @@ cd ~/git/mcpclient && ./gradlew publishToMavenLocal
 cd ~/git/mcpserver  && ./gradlew publishToMavenLocal   # mcpserver declares mcpclient as api
 ```
 
-Both must be published before building `Ai-router`, which depends on `mcpserver:1.4.0`
+Both must be published before building `Ai-router`, which depends on `mcpserver:1.6.0`
 (which transitively provides mcpclient).
 
 ## Open items

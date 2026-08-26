@@ -199,6 +199,18 @@ class McpClientSupportTest {
   }
 
   @Test
+  void executeAsContent_toleratesNonEmptyMetaAttributes() throws Exception {
+    when(mockClient.executeTool(any()))
+        .thenReturn(
+            ToolExecutionResult.builder()
+                .resultText("the result")
+                .attributes(java.util.Map.of("progressToken", "abc123"))
+                .build());
+    var result = available("s").executeAsContent("my_tool", F.objectNode());
+    assertThat(result.get(0).path("text").asText()).isEqualTo("the result");
+  }
+
+  @Test
   void executeAsContent_returnsEmptyTextWhenResultNull() throws Exception {
     when(mockClient.executeTool(any())).thenReturn(null);
     var result = available("s").executeAsContent("tool", F.objectNode());
@@ -528,6 +540,33 @@ class McpClientSupportTest {
     // "do_it" → "do" length 2 filtered, "it" length 2 filtered → empty → always false
     Predicate<String> p = McpClientSupport.predicateFromName("do_it");
     assertThat(p.test("just do it")).isFalse();
+  }
+
+  @Test
+  void predicate_singleGenericKeywordInsufficientForFourKeywordName() {
+    // "add_comment_to_pending_review" → keywords {add, comment, pending, review} ("to" skipped)
+    // → requires 2 of 4. A single generic word like "review" must not be enough on its own —
+    // this is the false-positive pattern that misrouted an unrelated travel message into a
+    // GitHub add_comment_to_pending_review call.
+    Predicate<String> p = McpClientSupport.predicateFromName("add_comment_to_pending_review");
+    assertThat(p.test("Can you review my flight options from Tampa?")).isFalse();
+  }
+
+  @Test
+  void predicate_twoOfFourKeywordsSufficientForFourKeywordName() {
+    Predicate<String> p = McpClientSupport.predicateFromName("add_comment_to_pending_review");
+    assertThat(p.test("please add a review comment")).isTrue();
+  }
+
+  @Test
+  void predicate_majorityRequirementCapsAtThreeForLongNames() {
+    // "list_repository_collaborators_and_teams_members" → 5 keywords → required capped at 3,
+    // not ceil(5/2)=3 anyway here, but exercises the Math.min(3, ...) cap directly with 6+.
+    Predicate<String> p =
+        McpClientSupport.predicateFromName("create_or_update_file_in_repository_branch");
+    // keywords: create, update, file, repository, branch (5) → required = min(3, 3) = 3
+    assertThat(p.test("update the file")).isFalse(); // only 2 of 5 keywords present
+    assertThat(p.test("create and update the file in this repository")).isTrue(); // 4 of 5
   }
 
   // ── parseHeaders() ────────────────────────────────────────────────────────

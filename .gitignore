@@ -6,4 +6,6 @@ javadoc/
 .idea/
 .ua/intermediate/
 .ua/diff-overlay.json
+.ua/tmp/
+.ua/.trash-*/
 

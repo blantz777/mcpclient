@@ -27,11 +27,11 @@ Javadoc is automatically expanded to `javadoc/` after every build.
   annotations. These are provided at runtime by any Spring Boot application.
 - **`api` Jackson** — `jackson-databind` is part of the public API (`JsonNode` in executor
   signatures). Declared `api` so consumers get it transitively without a separate declaration.
-- **`api` LangChain4j MCP** — `langchain4j-mcp:1.19.0-beta29` wraps `McpClient`;
+- **`api` LangChain4j MCP** — `langchain4j-mcp:1.20.0-beta30` wraps `McpClient`;
   consumers share the same LangChain4j types transitively. MCP-related LangChain4j artifacts
   (`langchain4j-mcp`, `langchain4j-spring-boot-starter`, `langchain4j-ollama-spring-boot-starter`)
   stay on a separate beta version line from the main `langchain4j-bom` version — a plain
-  `langchain4j-bom:1.19.0` import resolves `langchain4j-mcp` to `1.19.0-beta29` internally
+  `langchain4j-bom:1.20.0` import resolves `langchain4j-mcp` to `1.20.0-beta30` internally
   (`langchain4j.beta.version` in the BOM's own POM), so this project's directly-pinned
   `langchain4jVersion` must track that beta suffix, not the bom version, when upgrading.
 - **No dependency on `com.lantz:mcpserver`** — the pojo types (`ToolDefinition`,

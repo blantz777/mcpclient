@@ -135,6 +135,9 @@ public final class McpClientSupport implements AutoCloseable {
               .clientName("mcpclient")
               .clientVersion(clientVersion)
               .toolExecutionTimeout(timeout)
+              .subscribeToToolListChanges(false)
+              .subscribeToPromptListChanges(false)
+              .subscribeToResourceListChanges(false)
               .build();
 
       final List<ToolSpecification> tools = client.listTools();
@@ -187,6 +190,9 @@ public final class McpClientSupport implements AutoCloseable {
               .clientName("mcpclient")
               .clientVersion("1.0.0")
               .toolExecutionTimeout(timeout)
+              .subscribeToToolListChanges(false)
+              .subscribeToPromptListChanges(false)
+              .subscribeToResourceListChanges(false)
               .build();
 
       final List<ToolSpecification> tools = client.listTools();

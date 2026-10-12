@@ -36,6 +36,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.function.LongSupplier;
 import java.util.function.Predicate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -92,15 +94,47 @@ public final class McpClientSupport implements AutoCloseable {
           "on", "at", "up");
 
   private final String name;
-  private final McpClient client;
-  private final boolean available;
 
-  // ── Private constructor — use static factories ────────────────────────────
+  /**
+   * Builds a fresh, connected {@link McpClient} (new transport, new session), or throws. {@code
+   * null} for stdio clients, which rely on langchain4j's own subprocess health check instead.
+   */
+  private final Callable<McpClient> reconnectFactory;
+
+  // Guards reconnectBackoff and the client swap in maintainConnection().
+  private final Object reconnectLock = new Object();
+  private final ReconnectBackoff reconnectBackoff;
+
+  // Swapped by maintainConnection() on reconnect; read by tool calls on request threads.
+  private volatile McpClient client;
+  private volatile boolean available;
+
+  // ── Private constructors — use static factories ───────────────────────────
 
   private McpClientSupport(final String name, final McpClient client, final boolean available) {
+    this(name, client, available, null, System::nanoTime);
+  }
+
+  /**
+   * Full constructor. Package-private so tests can supply a controllable factory and clock.
+   *
+   * @param name display name for log messages
+   * @param client the initial client, or {@code null} if the first connection failed
+   * @param available whether {@code client} is connected
+   * @param reconnectFactory builds a fresh connected client, or {@code null} to disable reconnects
+   * @param nanoClock monotonic time source, in nanoseconds
+   */
+  McpClientSupport(
+      final String name,
+      final McpClient client,
+      final boolean available,
+      final Callable<McpClient> reconnectFactory,
+      final LongSupplier nanoClock) {
     this.name = name;
     this.client = client;
     this.available = available;
+    this.reconnectFactory = reconnectFactory;
+    this.reconnectBackoff = new ReconnectBackoff(nanoClock);
   }
 
   // ── Static factories ──────────────────────────────────────────────────────
@@ -164,6 +198,11 @@ public final class McpClientSupport implements AutoCloseable {
    * <p>A {@code listTools()} call is made immediately to verify connectivity. If anything fails, an
    * instance with {@link #isAvailable()} returning {@code false} is returned rather than throwing.
    *
+   * <p>langchain4j's built-in auto health check is disabled for HTTP clients: its reconnect reuses
+   * the same transport (and its stale session state), which some servers — GitHub's among them —
+   * reject with HTTP 400 forever after a network blip. Instead the owner calls {@link
+   * #maintainConnection()} periodically, which replaces the whole client on failure.
+   *
    * @param name display name for log messages
    * @param baseUrl base URL of the MCP HTTP server, e.g. {@code "http://host:8090"}
    * @param timeout per-tool-call execution timeout (also used for initialize / tools/list)
@@ -172,38 +211,86 @@ public final class McpClientSupport implements AutoCloseable {
    *     null} or empty. Blank or malformed entries are ignored.
    * @return a configured {@code McpClientSupport}; never {@code null}
    */
-  @SuppressWarnings("PMD.OnlyOneReturn")
   public static McpClientSupport forHttp(
       final String name, final String baseUrl, final Duration timeout, final List<String> headers) {
+    return forHttp(name, baseUrl, timeout, headers, null);
+  }
+
+  /**
+   * Same as {@link #forHttp(String, String, Duration, List)}, but pins the MCP protocol version.
+   *
+   * @param name display name for log messages
+   * @param baseUrl base URL of the MCP HTTP server, e.g. {@code "http://host:8090"}
+   * @param timeout per-tool-call execution timeout (also used for initialize / tools/list)
+   * @param headers extra HTTP headers ({@code "Name: Value"} form); may be {@code null} or empty
+   * @param protocolVersion MCP protocol version to use, e.g. {@code "2025-11-25"}; {@code null} or
+   *     blank lets langchain4j auto-detect it (an extra round trip on every connect, and a probe
+   *     some servers do not tolerate)
+   * @return a configured {@code McpClientSupport}; never {@code null}
+   */
+  @SuppressWarnings("PMD.OnlyOneReturn")
+  public static McpClientSupport forHttp(
+      final String name,
+      final String baseUrl,
+      final Duration timeout,
+      final List<String> headers,
+      final String protocolVersion) {
+    final Callable<McpClient> factory =
+        () -> connectHttp(name, baseUrl, timeout, headers, protocolVersion);
     try {
-      final String mcpUrl = baseUrl.endsWith("/mcp") ? baseUrl : baseUrl + "/mcp";
-      final McpTransport transport =
-          new StreamableHttpMcpTransport.Builder()
-              .url(mcpUrl)
-              .customHeaders(parseHeaders(headers))
-              .timeout(timeout)
-              .build();
+      return new McpClientSupport(name, factory.call(), true, factory, System::nanoTime);
+    } catch (Exception e) {
+      log.warn("McpClientSupport[{}]: HTTP connection failed — {}", name, e.getMessage(), e);
+      return new McpClientSupport(name, null, false, factory, System::nanoTime);
+    }
+  }
 
-      final McpClient client =
-          new DefaultMcpClient.Builder()
-              .transport(transport)
-              .clientName("mcpclient")
-              .clientVersion("1.0.0")
-              .toolExecutionTimeout(timeout)
-              .subscribeToToolListChanges(false)
-              .subscribeToPromptListChanges(false)
-              .subscribeToResourceListChanges(false)
-              .build();
+  /**
+   * Builds a brand-new HTTP transport and client and verifies it with {@code listTools()}.
+   *
+   * @return a connected client
+   * @throws Exception if the connection or tool listing fails; the half-built client is closed
+   */
+  private static McpClient connectHttp(
+      final String name,
+      final String baseUrl,
+      final Duration timeout,
+      final List<String> headers,
+      final String protocolVersion)
+      throws Exception {
+    final String mcpUrl = baseUrl.endsWith("/mcp") ? baseUrl : baseUrl + "/mcp";
+    final McpTransport transport =
+        new StreamableHttpMcpTransport.Builder()
+            .url(mcpUrl)
+            .customHeaders(parseHeaders(headers))
+            .timeout(timeout)
+            .build();
 
+    final DefaultMcpClient.Builder builder =
+        new DefaultMcpClient.Builder()
+            .transport(transport)
+            .clientName("mcpclient")
+            .clientVersion("1.0.0")
+            .toolExecutionTimeout(timeout)
+            .autoHealthCheck(false)
+            .subscribeToToolListChanges(false)
+            .subscribeToPromptListChanges(false)
+            .subscribeToResourceListChanges(false);
+    if (protocolVersion != null && !protocolVersion.isBlank()) {
+      builder.protocolVersion(protocolVersion.trim());
+    }
+    final McpClient client = builder.build();
+
+    try {
       final List<ToolSpecification> tools = client.listTools();
       log.info(
           "McpClientSupport[{}]: connected via HTTP, tools={}",
           name,
           tools.stream().map(ToolSpecification::name).toList());
-      return new McpClientSupport(name, client, true);
+      return client;
     } catch (Exception e) {
-      log.warn("McpClientSupport[{}]: HTTP connection failed — {}", name, e.getMessage(), e);
-      return new McpClientSupport(name, null, false);
+      closeQuietly(client);
+      throw e;
     }
   }
 
@@ -239,12 +326,13 @@ public final class McpClientSupport implements AutoCloseable {
    */
   public List<ToolDefinition> buildToolDefinitions() {
     final List<ToolDefinition> result;
-    if (!available || client == null) {
+    final McpClient current = client;
+    if (!available || current == null) {
       result = List.of();
     } else {
       final List<ToolDefinition> mutable = new ArrayList<>();
       try {
-        for (final ToolSpecification spec : client.listTools()) {
+        for (final ToolSpecification spec : current.listTools()) {
           mutable.add(toToolDefinition(spec));
           log.debug("McpClientSupport[{}]: registered tool '{}'", name, spec.name());
         }
@@ -270,7 +358,8 @@ public final class McpClientSupport implements AutoCloseable {
   @SuppressWarnings("PMD.OnlyOneReturn")
   public ArrayNode executeAsContent(final String toolName, final JsonNode arguments) {
     final JsonNodeFactory factory = JsonNodeFactory.instance;
-    if (!available || client == null) {
+    final McpClient current = client;
+    if (!available || current == null) {
       return factory
           .arrayNode()
           .add(factory.objectNode().put("type", "text").put("text", name + " is unavailable."));
@@ -280,7 +369,7 @@ public final class McpClientSupport implements AutoCloseable {
       log.info("McpClientSupport[{}]: calling tool='{}' args={}", name, toolName, argsJson);
 
       final ToolExecutionResult executionResult =
-          client.executeTool(
+          current.executeTool(
               ToolExecutionRequest.builder()
                   .id(UUID.randomUUID().toString())
                   .name(toolName)
@@ -346,12 +435,13 @@ public final class McpClientSupport implements AutoCloseable {
    */
   public String liveStatus() {
     final String status;
-    if (client == null) {
+    final McpClient current = client;
+    if (current == null) {
       status = "down";
     } else {
       String liveResult;
       try {
-        final List<ToolSpecification> tools = client.listTools();
+        final List<ToolSpecification> tools = current.listTools();
         final String names =
             tools.stream()
                 .map(ToolSpecification::name)
@@ -366,17 +456,135 @@ public final class McpClientSupport implements AutoCloseable {
     return status;
   }
 
+  /**
+   * Returns whether this client can rebuild its connection via {@link #maintainConnection()}. True
+   * for HTTP clients; false for stdio clients, which use langchain4j's subprocess health check.
+   *
+   * @return {@code true} if reconnects are supported
+   */
+  public boolean isReconnectable() {
+    return reconnectFactory != null;
+  }
+
+  /**
+   * Health-checks the connection and, if it is broken, replaces it with a brand-new client.
+   *
+   * <p>Intended to be called on a fixed schedule. A healthy client costs one {@code ping}. After a
+   * failure, reconnects back off exponentially (see {@link ReconnectBackoff}); calls made before
+   * the next attempt is due return immediately. Each failure is logged as a single line (no stack
+   * trace) so a long outage does not flood the log.
+   *
+   * <p>A no-op for clients that are not {@linkplain #isReconnectable() reconnectable}.
+   *
+   * @return {@code true} if this call established a new connection, so the caller can register the
+   *     server's tools if it could not do so at startup
+   */
+  @SuppressWarnings("PMD.OnlyOneReturn")
+  public boolean maintainConnection() {
+    if (reconnectFactory == null) {
+      return false;
+    }
+    synchronized (reconnectLock) {
+      final McpClient current = client;
+      if (!reconnectBackoff.isDue() || available && current != null && isHealthy(current)) {
+        return false;
+      }
+      available = false;
+      closeQuietly(current);
+      final McpClient replacement = reconnect();
+      client = replacement;
+      available = replacement != null;
+      return available;
+    }
+  }
+
+  /**
+   * Pings the client.
+   *
+   * @param current the client to check
+   * @return {@code true} if it answered
+   */
+  private boolean isHealthy(final McpClient current) {
+    boolean healthy = true;
+    try {
+      current.checkHealth();
+    } catch (Exception e) {
+      log.warn(
+          "McpClientSupport[{}]: health check failed — {}; reconnecting", name, rootMessage(e));
+      healthy = false;
+    }
+    return healthy;
+  }
+
+  /**
+   * Builds a fresh client via the factory, updating the backoff schedule.
+   *
+   * @return the new client, or {@code null} if the attempt failed
+   */
+  private McpClient reconnect() {
+    McpClient replacement = null;
+    try {
+      replacement = reconnectFactory.call();
+      log.info(
+          "McpClientSupport[{}]: reconnected after {} failed attempt(s)",
+          name,
+          reconnectBackoff.consecutiveFailures());
+      reconnectBackoff.recordSuccess();
+    } catch (Exception e) {
+      final Duration delay = reconnectBackoff.recordFailure();
+      log.warn(
+          "McpClientSupport[{}]: reconnect attempt {} failed — {}; next attempt in {}s",
+          name,
+          reconnectBackoff.consecutiveFailures(),
+          rootMessage(e),
+          delay.toSeconds());
+    }
+    return replacement;
+  }
+
   /** Closes the MCP client and terminates the subprocess (if stdio transport). */
   @Override
   public void close() {
-    if (client != null) {
+    final McpClient current = client;
+    if (current != null) {
       try {
-        client.close();
+        current.close();
         log.info("McpClientSupport[{}]: closed", name);
       } catch (Exception e) {
         log.warn("McpClientSupport[{}]: error closing — {}", name, e.getMessage());
       }
     }
+  }
+
+  /**
+   * Closes a client, ignoring any error; used when discarding a broken connection.
+   *
+   * @param mcpClient the client to close; {@code null} is a no-op
+   */
+  private static void closeQuietly(final McpClient mcpClient) {
+    if (mcpClient != null) {
+      try {
+        mcpClient.close();
+      } catch (Exception e) {
+        log.debug("McpClientSupport: ignoring error closing discarded client — {}", e.getMessage());
+      }
+    }
+  }
+
+  /**
+   * Returns the message of the innermost cause, which is the useful part of langchain4j's
+   * multiply-wrapped exceptions (e.g. {@code "Unexpected status code: 400"}).
+   *
+   * @param throwable the exception
+   * @return the root cause's class and message
+   */
+  static String rootMessage(final Throwable throwable) {
+    Throwable root = throwable;
+    while (root.getCause() != null) {
+      root = root.getCause();
+    }
+    final String message = root.getMessage();
+    return root.getClass().getSimpleName() + (message != null ? ": " + message : "");
   }
 
   // ── Helpers ───────────────────────────────────────────────────────────────

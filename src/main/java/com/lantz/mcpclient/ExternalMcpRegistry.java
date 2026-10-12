@@ -9,6 +9,10 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,6 +38,11 @@ import org.springframework.stereotype.Component;
  * connected during {@link #init()} via {@link McpClientSupport#forHttp}, including any per-server
  * auth headers. Each resulting client is appended to the clients list and its tools join the
  * aggregated list automatically.
+ *
+ * <p>HTTP connections are health-checked every {@code mcp.http.health-check-interval-seconds}
+ * (default 30) via {@link McpClientSupport#maintainConnection()}, which rebuilds a broken
+ * connection from scratch with exponential backoff. A server that was down at startup has its tools
+ * registered once it first connects.
  *
  * <h2>Graceful degradation</h2>
  *
@@ -78,7 +87,10 @@ public class ExternalMcpRegistry {
   private McpHttpProperties httpProperties = new McpHttpProperties();
 
   private final List<McpClientSupport> clients = new ArrayList<>();
-  private final List<ToolDefinition> allTools = new ArrayList<>();
+  // Appended to by the health-check thread when a server that was down at startup connects.
+  private final List<ToolDefinition> allTools = new CopyOnWriteArrayList<>();
+
+  private ScheduledExecutorService healthChecker;
 
   /** Resolver used to scan the classpath — replaceable in tests via {@code ReflectionTestUtils}. */
   PathMatchingResourcePatternResolver resourceResolver = new PathMatchingResourcePatternResolver();
@@ -103,13 +115,15 @@ public class ExternalMcpRegistry {
           server.getName(),
           server.getUrl(),
           Duration.ofSeconds(timeoutSeconds),
-          server.getHeaders());
+          server.getHeaders(),
+          server.getProtocolVersion());
     }
+    startHealthChecks(httpProperties.getHealthCheckIntervalSeconds());
   }
 
   /**
-   * Returns all tool definitions from all available external MCP clients. The list is built once at
-   * startup and is immutable thereafter.
+   * Returns all tool definitions from all available external MCP clients. The list is built at
+   * startup; tools of an HTTP server that was unreachable then are added when it first connects.
    *
    * @return combined list of {@link ToolDefinition} from all connected servers
    */
@@ -154,6 +168,9 @@ public class ExternalMcpRegistry {
   /** Closes all MCP clients and terminates their subprocesses on Spring shutdown. */
   @PreDestroy
   public void closeAll() {
+    if (healthChecker != null) {
+      healthChecker.shutdownNow();
+    }
     for (final McpClientSupport client : clients) {
       client.close();
     }
@@ -193,11 +210,66 @@ public class ExternalMcpRegistry {
    * @param timeout per-tool-call timeout
    * @param headers extra HTTP headers ({@code "Name: Value"} form) sent on every request, for
    *     servers requiring authentication; may be {@code null} or empty
+   * @param protocolVersion MCP protocol version to pin, or {@code null} to auto-detect
    * @return a new {@link McpClientSupport} instance
    */
   protected McpClientSupport createHttpClient(
-      final String name, final String baseUrl, final Duration timeout, final List<String> headers) {
-    return McpClientSupport.forHttp(name, baseUrl, timeout, headers);
+      final String name,
+      final String baseUrl,
+      final Duration timeout,
+      final List<String> headers,
+      final String protocolVersion) {
+    return McpClientSupport.forHttp(name, baseUrl, timeout, headers, protocolVersion);
+  }
+
+  /**
+   * Starts the background health check for reconnectable (HTTP) clients, if there are any.
+   *
+   * @param intervalSeconds check interval; {@code 0} or less disables the check
+   */
+  void startHealthChecks(final int intervalSeconds) {
+    if (intervalSeconds <= 0 || clients.stream().noneMatch(McpClientSupport::isReconnectable)) {
+      return;
+    }
+    healthChecker =
+        Executors.newSingleThreadScheduledExecutor(
+            runnable -> {
+              final Thread thread = new Thread(runnable, "mcp-http-health");
+              thread.setDaemon(true);
+              return thread;
+            });
+    healthChecker.scheduleWithFixedDelay(
+        this::maintainConnections, intervalSeconds, intervalSeconds, TimeUnit.SECONDS);
+    log.info("ExternalMcpRegistry: HTTP MCP health check every {}s", intervalSeconds);
+  }
+
+  /**
+   * Runs one health-check pass over all reconnectable clients. Registers a server's tools the first
+   * time it connects if it was unavailable at startup. Never throws, so the schedule keeps running.
+   */
+  void maintainConnections() {
+    for (final McpClientSupport client : clients) {
+      if (!client.isReconnectable()) {
+        continue;
+      }
+      try {
+        if (client.maintainConnection() && !hasToolsFrom(client)) {
+          final List<ToolDefinition> tools = client.buildToolDefinitions();
+          allTools.addAll(tools);
+          log.info(
+              "ExternalMcpRegistry: [{}] now available — registered {} tool(s)",
+              client.name(),
+              tools.size());
+        }
+      } catch (RuntimeException e) {
+        log.warn(
+            "ExternalMcpRegistry: [{}] health check error — {}", client.name(), e.getMessage());
+      }
+    }
+  }
+
+  private boolean hasToolsFrom(final McpClientSupport client) {
+    return allTools.stream().anyMatch(t -> client.name().equals(t.source()));
   }
 
   /**
@@ -264,9 +336,14 @@ public class ExternalMcpRegistry {
    * @param timeout per-tool-call timeout
    * @param headers extra HTTP headers ({@code "Name: Value"} form) sent on every request, for
    *     servers requiring authentication; may be {@code null} or empty
+   * @param protocolVersion MCP protocol version to pin, or {@code null} to auto-detect
    */
   private void connectHttpServer(
-      final String name, final String baseUrl, final Duration timeout, final List<String> headers) {
+      final String name,
+      final String baseUrl,
+      final Duration timeout,
+      final List<String> headers,
+      final String protocolVersion) {
     if (baseUrl == null || baseUrl.isBlank()) {
       log.warn(
           "ExternalMcpRegistry: HTTP MCP server [{}] has a blank url — skipping (set"
@@ -275,7 +352,8 @@ public class ExternalMcpRegistry {
       return;
     }
     log.info("ExternalMcpRegistry: connecting to HTTP MCP server [{}] at {}", name, baseUrl);
-    final McpClientSupport client = createHttpClient(name, baseUrl, timeout, headers);
+    final McpClientSupport client =
+        createHttpClient(name, baseUrl, timeout, headers, protocolVersion);
     clients.add(client);
     if (client.isAvailable()) {
       final List<ToolDefinition> tools = client.buildToolDefinitions();

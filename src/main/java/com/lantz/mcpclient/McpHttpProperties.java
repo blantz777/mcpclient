@@ -15,7 +15,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * mcp.http.servers[0].name=github
  * mcp.http.servers[0].url=https://api.githubcopilot.com
  * mcp.http.servers[0].timeout-seconds=30
- * mcp.http.servers[0].headers[0]=Authorization: Bearer ghp_xxx
+ * mcp.http.servers[0].protocol-version=2025-11-25
+ * mcp.http.servers[0].headers[0]=Authorization: Bearer ${GITHUB_MCP_TOKEN}
  *
  * mcp.http.servers[1].name=mcpsample
  * mcp.http.servers[1].url=http://localhost:8090
@@ -32,6 +33,7 @@ public class McpHttpProperties {
   public McpHttpProperties() {}
 
   private List<Server> servers = new ArrayList<>();
+  private int healthCheckIntervalSeconds = 30;
 
   /**
    * Returns the configured HTTP MCP servers.
@@ -51,6 +53,24 @@ public class McpHttpProperties {
     this.servers = servers == null ? new ArrayList<>() : servers;
   }
 
+  /**
+   * Returns how often each HTTP MCP connection is health-checked (and rebuilt if broken).
+   *
+   * @return the interval in seconds; {@code 0} or less disables the check
+   */
+  public int getHealthCheckIntervalSeconds() {
+    return healthCheckIntervalSeconds;
+  }
+
+  /**
+   * Sets how often each HTTP MCP connection is health-checked.
+   *
+   * @param healthCheckIntervalSeconds the interval in seconds; {@code 0} or less disables it
+   */
+  public void setHealthCheckIntervalSeconds(final int healthCheckIntervalSeconds) {
+    this.healthCheckIntervalSeconds = healthCheckIntervalSeconds;
+  }
+
   /** Definition of a single external HTTP MCP server. */
   @SuppressWarnings("PMD.DataClass")
   public static class Server {
@@ -62,6 +82,7 @@ public class McpHttpProperties {
     private String url = "";
     private boolean enabled = true;
     private Integer timeoutSeconds;
+    private String protocolVersion;
     private List<String> headers = new ArrayList<>();
 
     /**
@@ -135,6 +156,24 @@ public class McpHttpProperties {
      */
     public void setTimeoutSeconds(final Integer timeoutSeconds) {
       this.timeoutSeconds = timeoutSeconds;
+    }
+
+    /**
+     * Returns the MCP protocol version to use, or {@code null} to let langchain4j auto-detect it.
+     *
+     * @return the protocol version (e.g. {@code "2025-11-25"}), or {@code null}
+     */
+    public String getProtocolVersion() {
+      return protocolVersion;
+    }
+
+    /**
+     * Pins the MCP protocol version, skipping langchain4j's detection probe on every connect.
+     *
+     * @param protocolVersion the protocol version, or {@code null}/blank to auto-detect
+     */
+    public void setProtocolVersion(final String protocolVersion) {
+      this.protocolVersion = protocolVersion;
     }
 
     /**

@@ -376,17 +376,24 @@ public final class McpClientSupport implements AutoCloseable {
                   .arguments(argsJson)
                   .build());
       final String result = executionResult != null ? executionResult.resultText() : null;
+      final boolean isError = executionResult != null && executionResult.isError();
+      final String text = result != null ? result : "";
 
-      log.info(
-          "McpClientSupport[{}]: tool='{}' returned {} chars",
-          name,
-          toolName,
-          result != null ? result.length() : 0);
+      if (isError) {
+        log.warn("McpClientSupport[{}]: tool='{}' reported an error: {}", name, toolName, text);
+      } else {
+        log.info(
+            "McpClientSupport[{}]: tool='{}' returned {} chars", name, toolName, text.length());
+      }
       logMeta(toolName, executionResult);
 
       return factory
           .arrayNode()
-          .add(factory.objectNode().put("type", "text").put("text", result != null ? result : ""));
+          .add(
+              factory
+                  .objectNode()
+                  .put("type", "text")
+                  .put("text", isError ? "Tool execution failed: " + text : text));
 
     } catch (Exception e) {
       log.error("McpClientSupport[{}]: tool '{}' failed: {}", name, toolName, e.getMessage(), e);
@@ -627,6 +634,13 @@ public final class McpClientSupport implements AutoCloseable {
    * Extracts a JAR resource from the classpath to a temporary file so it can be launched as a
    * subprocess. Resources embedded in a fat-JAR cannot be exec'd directly.
    *
+   * <p>The temp file is deleted when the JVM exits normally, but a JVM that is killed or crashes
+   * leaves it behind (~24 MB each for the bundled mcpsample). So the first call in each JVM first
+   * removes every {@code mcp-*.jar} left in the temp directory by earlier runs. It runs once,
+   * before any extraction, so a jar this JVM already extracted — for another registry, or for a
+   * second bundled server — is never deleted out from under its running process. See {@link
+   * StaleJars}.
+   *
    * @param resourcePath classpath-relative path, e.g. {@code "/mcp/server.jar"}
    * @return path of the extracted temp file
    * @throws IOException if the resource is missing or cannot be written
@@ -635,6 +649,7 @@ public final class McpClientSupport implements AutoCloseable {
     try (InputStream inputStream = McpClientSupport.class.getResourceAsStream(resourcePath)) {
       if (inputStream == null)
         throw new IOException("Classpath resource not found: " + resourcePath);
+      StaleJars.removeOnce();
       final Path dest = Files.createTempFile("mcp-", ".jar");
       dest.toFile().deleteOnExit();
       Files.copy(inputStream, dest, StandardCopyOption.REPLACE_EXISTING);

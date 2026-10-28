@@ -27,11 +27,11 @@ Javadoc is automatically expanded to `javadoc/` after every build.
   annotations. These are provided at runtime by any Spring Boot application.
 - **`api` Jackson** — `jackson-databind` is part of the public API (`JsonNode` in executor
   signatures). Declared `api` so consumers get it transitively without a separate declaration.
-- **`api` LangChain4j MCP** — `langchain4j-mcp:1.20.0-beta30` wraps `McpClient`;
+- **`api` LangChain4j MCP** — `langchain4j-mcp:1.21.0-beta31` wraps `McpClient`;
   consumers share the same LangChain4j types transitively. MCP-related LangChain4j artifacts
   (`langchain4j-mcp`, `langchain4j-spring-boot-starter`, `langchain4j-ollama-spring-boot-starter`)
   stay on a separate beta version line from the main `langchain4j-bom` version — a plain
-  `langchain4j-bom:1.20.0` import resolves `langchain4j-mcp` to `1.20.0-beta30` internally
+  `langchain4j-bom:1.21.0` import resolves `langchain4j-mcp` to `1.21.0-beta31` internally
   (`langchain4j.beta.version` in the BOM's own POM), so this project's directly-pinned
   `langchain4jVersion` must track that beta suffix, not the bom version, when upgrading.
 - **No dependency on `com.lantz:mcpserver`** — the pojo types (`ToolDefinition`,
@@ -54,12 +54,17 @@ src/main/java/
     ├── McpClientSupport.java       One connection to one MCP server (stdio or HTTP transport)
     │                               forStdio() / forHttp(name, baseUrl, timeout, headers) factories
     │                               buildToolDefinitions() — calls listTools(), converts to ToolDefinition
-    │                               executeAsContent() — calls tools/call, returns ArrayNode;
+    │                               executeAsContent() — calls tools/call, returns ArrayNode; a result
+    │                               flagged isError (e.g. a tool-execution timeout, which
+    │                               langchain4j-mcp 1.21 now reports this way) is returned as a
+    │                               "Tool execution failed: …" text block, same wording as a thrown error;
     │                               logs any tool-result `_meta` (ToolExecutionResult.attributes(),
     │                               populated by langchain4j-mcp since 1.19.0) at INFO — observability
     │                               only, there is no channel to propagate it further
     │                               liveStatus() — synchronous round-trip health check ("up [...]"/"down")
     │                               extractJar(classpathPath) — extracts a bundled JAR to a temp file
+    │                               (mcp-*.jar); the first call per JVM first deletes mcp-*.jar left in
+    │                               java.io.tmpdir by killed/crashed earlier runs (StaleJars)
     │                               predicateFromName() — auto-derives hasTool keyword predicate
     ├── McpHttpProperties.java      @ConfigurationProperties("mcp.http") — binds mcp.http.servers[*]
     │                               (name, url, enabled, timeout-seconds, headers[]).

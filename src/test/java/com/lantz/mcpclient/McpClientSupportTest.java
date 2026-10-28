@@ -19,12 +19,14 @@ import dev.langchain4j.model.chat.request.json.JsonStringSchema;
 import dev.langchain4j.service.tool.ToolExecutionResult;
 import java.io.IOException;
 import java.lang.reflect.Constructor;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.function.Predicate;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.io.TempDir;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -211,6 +213,14 @@ class McpClientSupportTest {
   }
 
   @Test
+  void executeAsContent_prefixesTextWhenResultFlaggedAsError() throws Exception {
+    when(mockClient.executeTool(any()))
+        .thenReturn(ToolExecutionResult.builder().isError(true).resultText("timed out").build());
+    var result = available("s").executeAsContent("my_tool", F.objectNode());
+    assertThat(result.get(0).path("text").asText()).isEqualTo("Tool execution failed: timed out");
+  }
+
+  @Test
   void executeAsContent_returnsEmptyTextWhenResultNull() throws Exception {
     when(mockClient.executeTool(any())).thenReturn(null);
     var result = available("s").executeAsContent("tool", F.objectNode());
@@ -292,6 +302,48 @@ class McpClientSupportTest {
   void extractJar_copiesResourceToTempFile() throws Exception {
     Path dest = McpClientSupport.extractJar("/mcp/dummy.jar");
     assertAll(() -> assertThat(dest).exists(), () -> assertThat(dest.toString()).endsWith(".jar"));
+  }
+
+  @Test
+  void extractJar_repeatedCallsKeepEarlierExtractions() throws Exception {
+    // Stale-jar cleanup runs once per JVM, before the first extraction — never between two
+    // extractions, which would delete a jar a running subprocess still uses.
+    Path first = McpClientSupport.extractJar("/mcp/dummy.jar");
+    Path second = McpClientSupport.extractJar("/mcp/dummy.jar");
+    assertAll(() -> assertThat(first).exists(), () -> assertThat(second).exists());
+  }
+
+  @Test
+  void deleteStaleJars_removesOnlyMatchingFiles(@TempDir Path dir) throws Exception {
+    Files.createFile(dir.resolve("mcp-111.jar"));
+    Files.createFile(dir.resolve("mcp-222.jar"));
+    Files.createFile(dir.resolve("other.jar"));
+    Files.createFile(dir.resolve("mcp-333.txt"));
+
+    int deleted = StaleJars.delete(dir);
+
+    assertAll(
+        () -> assertThat(deleted).isEqualTo(2),
+        () -> assertThat(dir.resolve("mcp-111.jar")).doesNotExist(),
+        () -> assertThat(dir.resolve("mcp-222.jar")).doesNotExist(),
+        () -> assertThat(dir.resolve("other.jar")).exists(),
+        () -> assertThat(dir.resolve("mcp-333.txt")).exists());
+  }
+
+  @Test
+  void deleteStaleJars_skipsEntriesItCannotDelete(@TempDir Path dir) throws Exception {
+    // A non-empty directory matching the glob can't be deleted — logged and skipped, not thrown.
+    Path stuck = Files.createDirectory(dir.resolve("mcp-dir.jar"));
+    Files.createFile(stuck.resolve("inner"));
+    Files.createFile(dir.resolve("mcp-ok.jar"));
+
+    assertAll(
+        () -> assertThat(StaleJars.delete(dir)).isEqualTo(1), () -> assertThat(stuck).exists());
+  }
+
+  @Test
+  void deleteStaleJars_missingDirectoryDeletesNothing(@TempDir Path dir) {
+    assertThat(StaleJars.delete(dir.resolve("absent"))).isZero();
   }
 
   // ── descriptionOf() via buildToolDefinitions — all schema types ───────────

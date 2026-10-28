@@ -261,3 +261,16 @@ subprocesses. A minimal `src/test/resources/mcp/dummy.jar` stands in for a real 
 server JAR so that classpath-scanning paths are exercised in CI. The HTTP transport is
 tested against an in-process `com.sun.net.httpserver.HttpServer` covering both plain-JSON
 and SSE responses. Current coverage is ≈ 0.963 line / 0.964 branch.
+
+## Exploring the codebase
+
+This project has an [Understand Anything](https://github.com/Egonex-AI/Understand-Anything)
+knowledge graph checked into `.ua/`, mapping its architecture, layers, and a guided tour of the
+source. To browse it, run:
+
+```bash
+npx https://github.com/Egonex-AI/Understand-Anything/releases/latest/download/understand-anything-viewer.tgz /path/to/mcpclient
+```
+
+This starts a local dashboard server and prints a one-time tokenized URL to open in your
+browser (the token is generated fresh per run, so there's no fixed link to bookmark here).

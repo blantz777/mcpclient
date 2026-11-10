@@ -68,7 +68,7 @@ src/main/java/
     ├── RemoteToolSchemas.java      ToolSpecification → ToolParameter list (required → optional flag)
     ├── StaleJars.java              once per JVM, deletes mcp-*.jar left in java.io.tmpdir
     ├── McpHttpProperties.java      @ConfigurationProperties("mcp.http") — binds mcp.http.servers[*]
-    │                               (name, url, enabled, timeout-seconds, protocol-version, headers[])
+    │                               (name, url, enabled, timeout-seconds, protocol-version, keyword-match, headers[])
     │                               and health-check-interval-seconds (default 30).
     ├── ExternalMcpRegistry.java    @Component — scans classpath:/mcp/*.jar at @PostConstruct,
     │                               launches each as stdio subprocess, then connects each enabled
@@ -120,6 +120,13 @@ ToolDefinition (per tool)
     executeTool(args, memoryKey) → ArrayNode   (delegates to McpClientSupport.executeAsContent)
 ```
 
+**Keyword predicate.** `predicateFromName` splits the tool name on `_`, drops words of ≤ 2
+characters and `SKIP_WORDS` (get, set, list, fetch, articles, prepositions, `with`, `and`, `into`),
+and matches each remaining word at a word start. By default a name with 1–2 keywords matches on any
+one, and a longer name on a majority (capped at 3). `mcp.http.servers[N].keyword-match=all`
+(`McpClientSupport.setMatchAllKeywords`) requires every keyword instead — for servers whose tool
+names are built from common words (git-agent's `create_app`, `review_file`, `generate_with_plan`).
+
 ## MCP protocol version compatibility
 
 The servers this library talks to in the cluster (`mcpsample`, `git-agent`, Ai-router — anything
@@ -163,6 +170,7 @@ suffix: `weather-server-1.0.0.jar` → `weather-server`.
 | `mcp.http.servers[N].enabled` | `true` | Set to `false` to skip this server without removing it |
 | `mcp.http.servers[N].timeout-seconds` | _(inherits tool-timeout-seconds)_ | Per-tool-call timeout override |
 | `mcp.http.servers[N].protocol-version` | _(auto-detect)_ | Pin the MCP protocol version, e.g. `2025-11-25` |
+| `mcp.http.servers[N].keyword-match` | `any` | `all`: a tool matches a prompt only when it contains every significant word of the tool name |
 | `mcp.http.health-check-interval-seconds` | `30` | How often each HTTP connection is checked and rebuilt if broken; `0` disables |
 | `mcp.http.servers[N].headers[M]` | _(empty)_ | `Name: Value` auth headers sent on every request (e.g. `X-API-Key: secret`, `Authorization: Bearer <token>`). Blank/malformed entries ignored |
 

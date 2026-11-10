@@ -395,6 +395,34 @@ class ExternalMcpRegistryTest {
   }
 
   @Test
+  void init_passesKeywordMatchToTheClient() {
+    final McpClientSupport[] created = new McpClientSupport[1];
+    ExternalMcpRegistry reg =
+        new ExternalMcpRegistry() {
+          @Override
+          protected McpClientSupport createHttpClient(
+              String name,
+              String url,
+              java.time.Duration timeout,
+              List<String> headers,
+              String protocolVersion) {
+            created[0] = reconnectable("ga", mock(McpClient.class), false, () -> null);
+            return created[0];
+          }
+        };
+    stubNoStdio(reg);
+    McpHttpProperties.Server spec = serverSpec("ga", "https://example.invalid");
+    spec.setKeywordMatch("all");
+    McpHttpProperties props = httpProps(spec);
+    props.setHealthCheckIntervalSeconds(0);
+    ReflectionTestUtils.setField(reg, "httpProperties", props);
+
+    reg.init();
+
+    assertThat(ReflectionTestUtils.getField(created[0], "matchAllKeywords")).isEqualTo(true);
+  }
+
+  @Test
   void maintainConnections_registersToolsWhenServerFirstConnects() throws Exception {
     McpClient late = mock(McpClient.class);
     when(late.listTools())

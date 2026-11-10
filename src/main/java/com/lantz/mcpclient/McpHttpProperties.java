@@ -21,6 +21,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * mcp.http.servers[1].name=mcpsample
  * mcp.http.servers[1].url=http://localhost:8090
  * mcp.http.servers[1].headers[0]=X-API-Key: my-secret-key
+ * mcp.http.servers[1].keyword-match=all
  * </pre>
  *
  * <p>An empty list (the default) means no HTTP MCP servers are connected.
@@ -83,6 +84,7 @@ public class McpHttpProperties {
     private boolean enabled = true;
     private Integer timeoutSeconds;
     private String protocolVersion;
+    private String keywordMatch = "any";
     private List<String> headers = new ArrayList<>();
 
     /**
@@ -174,6 +176,36 @@ public class McpHttpProperties {
      */
     public void setProtocolVersion(final String protocolVersion) {
       this.protocolVersion = protocolVersion;
+    }
+
+    /**
+     * Returns how prompts match this server's tools by keyword: {@code any} (the default) or {@code
+     * all}. See {@link McpClientSupport#predicateFromName(String, boolean)}.
+     *
+     * @return {@code "any"} or {@code "all"}
+     */
+    public String getKeywordMatch() {
+      return keywordMatch;
+    }
+
+    /**
+     * Sets how prompts match this server's tools by keyword. {@code all} requires every significant
+     * word of a tool's name (for servers whose tool names are built from common words, such as
+     * {@code create_app} or {@code review_file}); anything else keeps the default.
+     *
+     * @param keywordMatch {@code "any"} or {@code "all"}
+     */
+    public void setKeywordMatch(final String keywordMatch) {
+      this.keywordMatch = keywordMatch;
+    }
+
+    /**
+     * Returns {@code true} when {@link #getKeywordMatch()} is {@code all} (case-insensitive).
+     *
+     * @return whether every keyword must match
+     */
+    public boolean matchesAllKeywords() {
+      return "all".equalsIgnoreCase(keywordMatch == null ? "" : keywordMatch.trim());
     }
 
     /**

@@ -632,6 +632,44 @@ class McpClientSupportTest {
     assertThat(p.test("create and update the file in this repository")).isTrue(); // 4 of 5
   }
 
+  @Test
+  void predicate_allModeRequiresEveryKeyword() {
+    Predicate<String> app = McpClientSupport.predicateFromName("create_app", true);
+    Predicate<String> plan = McpClientSupport.predicateFromName("generate_with_plan", true);
+    Predicate<String> review = McpClientSupport.predicateFromName("review_file", true);
+    assertAll(
+        () -> assertThat(app.test("Plan a /health endpoint for a Spring Boot app")).isFalse(),
+        () -> assertThat(app.test("create an app called notes")).isTrue(),
+        // "with" is skipped, so "plan ... with" no longer counts as two keywords.
+        () -> assertThat(plan.test("Plan the migration from Log4j with Logback")).isFalse(),
+        () -> assertThat(plan.test("generate the code with a plan first")).isTrue(),
+        () -> assertThat(review.test("review this method")).isFalse(),
+        () -> assertThat(review.test("review the file Foo.java")).isTrue());
+  }
+
+  @Test
+  void predicate_withIsASkipWord() {
+    // Default mode: generate_with_plan → {generate, plan}, either one is enough.
+    Predicate<String> p = McpClientSupport.predicateFromName("generate_with_plan");
+    assertAll(
+        () -> assertThat(p.test("done with it")).isFalse(),
+        () -> assertThat(p.test("a plan")).isTrue());
+  }
+
+  @Test
+  void buildToolDefinitions_matchAllKeywords() throws Exception {
+    ToolSpecification spec = ToolSpecification.builder().name("create_app").build();
+    when(mockClient.listTools()).thenReturn(List.of(spec));
+    McpClientSupport client = available("s");
+    Predicate<String> loose = client.buildToolDefinitions().getFirst()::hasTool;
+    client.setMatchAllKeywords(true);
+    Predicate<String> strict = client.buildToolDefinitions().getFirst()::hasTool;
+    assertAll(
+        () -> assertThat(loose.test("a Spring Boot app")).isTrue(),
+        () -> assertThat(strict.test("a Spring Boot app")).isFalse(),
+        () -> assertThat(strict.test("create an app")).isTrue());
+  }
+
   // ── parseHeaders() ────────────────────────────────────────────────────────
 
   @Test

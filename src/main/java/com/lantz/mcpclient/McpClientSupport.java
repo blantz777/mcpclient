@@ -85,7 +85,7 @@ public final class McpClientSupport implements AutoCloseable {
   private static final Set<String> SKIP_WORDS =
       Set.of(
           "get", "set", "list", "fetch", "a", "an", "the", "by", "in", "to", "from", "for", "of",
-          "on", "at", "up");
+          "on", "at", "up", "with", "and", "into");
 
   private final String name;
 
@@ -102,6 +102,7 @@ public final class McpClientSupport implements AutoCloseable {
   // Swapped by maintainConnection() on reconnect; read by tool calls on request threads.
   private volatile McpClient client;
   private volatile boolean available;
+  private volatile boolean matchAllKeywords;
 
   // ── Private constructors — use static factories ───────────────────────────
 
@@ -648,9 +649,20 @@ public final class McpClientSupport implements AutoCloseable {
 
   // ── ToolDefinition construction ───────────────────────────────────────────
 
+  /**
+   * Makes this client's tools match a prompt only when it contains every significant word of the
+   * tool's name ({@code mcp.http.servers[N].keyword-match=all}). Applies to tool definitions built
+   * after the call.
+   *
+   * @param all {@code true} to require every keyword
+   */
+  public void setMatchAllKeywords(final boolean all) {
+    this.matchAllKeywords = all;
+  }
+
   private ToolDefinition toToolDefinition(final ToolSpecification spec) {
     final List<ToolParameter> params = RemoteToolSchemas.parameters(spec);
-    final Predicate<String> pred = predicateFromName(spec.name());
+    final Predicate<String> pred = predicateFromName(spec.name(), matchAllKeywords);
     final String desc = spec.description() != null ? spec.description() : spec.name();
     final String toolName = spec.name();
 
@@ -672,6 +684,19 @@ public final class McpClientSupport implements AutoCloseable {
    * @return a prompt-matching predicate; never {@code null}
    */
   static Predicate<String> predicateFromName(final String toolName) {
+    return predicateFromName(toolName, false);
+  }
+
+  /**
+   * Derives a {@code hasTool} predicate as {@link #predicateFromName(String)} does, or, when {@code
+   * all} is set, one that requires every significant word of the name: {@code create_app} then
+   * needs both "create" and "app", so "a Spring Boot app" alone no longer triggers it.
+   *
+   * @param toolName the MCP tool name
+   * @param all {@code true} to require every keyword
+   * @return a prompt-matching predicate; never {@code null}
+   */
+  static Predicate<String> predicateFromName(final String toolName, final boolean all) {
     final List<String> keywords =
         Arrays.stream(toolName.toLowerCase(Locale.ROOT).split("_"))
             .filter(w -> w.length() > 2 && !SKIP_WORDS.contains(w))
@@ -687,7 +712,12 @@ public final class McpClientSupport implements AutoCloseable {
       // majority (capped at 3) in that case. Short, specific two-word names (e.g.
       // "weather"/"forecast") keep matching on any one keyword, since either alone is a strong
       // enough signal and follow-up prompts often carry only one of the two.
-      final int required = keywords.size() <= 2 ? 1 : Math.min(3, (keywords.size() + 1) / 2);
+      final int required;
+      if (all) {
+        required = keywords.size();
+      } else {
+        required = keywords.size() <= 2 ? 1 : Math.min(3, (keywords.size() + 1) / 2);
+      }
       // A keyword must start a word ("forecasts" matches "forecast"), not sit inside one
       // ("withdraw" must not match "draw").
       final List<Pattern> patterns =

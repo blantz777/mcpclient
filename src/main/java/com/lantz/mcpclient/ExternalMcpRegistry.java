@@ -116,7 +116,8 @@ public class ExternalMcpRegistry {
           server.getUrl(),
           Duration.ofSeconds(timeoutSeconds),
           server.getHeaders(),
-          server.getProtocolVersion());
+          server.getProtocolVersion(),
+          server.matchesAllKeywords());
     }
     startHealthChecks(httpProperties.getHealthCheckIntervalSeconds());
   }
@@ -337,13 +338,16 @@ public class ExternalMcpRegistry {
    * @param headers extra HTTP headers ({@code "Name: Value"} form) sent on every request, for
    *     servers requiring authentication; may be {@code null} or empty
    * @param protocolVersion MCP protocol version to pin, or {@code null} to auto-detect
+   * @param matchAllKeywords {@code keyword-match=all}: a tool matches a prompt only on every
+   *     significant word of its name
    */
   private void connectHttpServer(
       final String name,
       final String baseUrl,
       final Duration timeout,
       final List<String> headers,
-      final String protocolVersion) {
+      final String protocolVersion,
+      final boolean matchAllKeywords) {
     if (baseUrl == null || baseUrl.isBlank()) {
       log.warn(
           "ExternalMcpRegistry: HTTP MCP server [{}] has a blank url — skipping (set"
@@ -354,6 +358,7 @@ public class ExternalMcpRegistry {
     log.info("ExternalMcpRegistry: connecting to HTTP MCP server [{}] at {}", name, baseUrl);
     final McpClientSupport client =
         createHttpClient(name, baseUrl, timeout, headers, protocolVersion);
+    client.setMatchAllKeywords(matchAllKeywords);
     clients.add(client);
     if (client.isAvailable()) {
       final List<ToolDefinition> tools = client.buildToolDefinitions();

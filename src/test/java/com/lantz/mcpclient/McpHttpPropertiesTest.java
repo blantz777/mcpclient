@@ -92,6 +92,24 @@ class McpHttpPropertiesTest {
   }
 
   @Test
+  void server_keywordMatch() {
+    McpHttpProperties.Server s = new McpHttpProperties.Server();
+    boolean byDefault = s.matchesAllKeywords();
+    String defaultValue = s.getKeywordMatch();
+    s.setKeywordMatch(" ALL ");
+    boolean all = s.matchesAllKeywords();
+    s.setKeywordMatch(null);
+    boolean unset = s.matchesAllKeywords();
+    s.setKeywordMatch("some");
+    assertAll(
+        () -> assertThat(defaultValue).isEqualTo("any"),
+        () -> assertThat(byDefault).isFalse(),
+        () -> assertThat(all).isTrue(),
+        () -> assertThat(unset).isFalse(),
+        () -> assertThat(s.matchesAllKeywords()).isFalse());
+  }
+
+  @Test
   void server_setHeadersNullCoercedToEmpty() {
     McpHttpProperties.Server s = new McpHttpProperties.Server();
     s.setHeaders(null);

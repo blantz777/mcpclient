@@ -18,16 +18,19 @@ shutdown — leaving the consuming application to only care about the resulting
 ## Artifact coordinates
 
 ```
-com.lantz:mcpclient:1.0.0
+com.lantz:mcpclient:2.0.0
 ```
 
 ## Build & publish
 
 ```bash
 ./gradlew build                  # compile, test, Jacoco coverage check (LINE ≥ 0.95 AND BRANCH ≥ 0.95)
-./gradlew publishToMavenLocal    # install com.lantz:mcpclient:1.0.0 to ~/.m2
+./gradlew publishToMavenLocal    # install com.lantz:mcpclient:2.0.0 to ~/.m2 (standalone consumers)
 ./gradlew jacocoTestReport       # HTML coverage → build/reports/jacoco/test/html/
 ```
+
+In the cluster workspace, build through the composite build instead (`cd ~/git/ai/cluster-build &&
+./check-all.sh mcpclient`), which builds Ai-router against this library's source.
 
 Javadoc is automatically expanded to `javadoc/` at the project root after every build.
 
@@ -38,37 +41,26 @@ Javadoc is automatically expanded to `javadoc/` at the project root after every 
   Spring Boot application; not pulled into consumer POMs as transitive dependencies.
 - **`api` Jackson** — `jackson-databind` is part of the public API surface (`JsonNode`
   appears in `ToolDefinition`, `ToolExecutor`, and `ExternalMcpRegistry` signatures).
-- **`api` LangChain4j MCP** — `langchain4j-mcp:1.0.0-beta1` is declared `api` because
+- **`api` LangChain4j MCP** — `langchain4j-mcp:1.21.0-beta31` is declared `api` because
   `McpClientSupport` wraps `McpClient` and exposes its results; consumers share the same
   LangChain4j types without needing a separate declaration.
-- **No dependency on `com.lantz:mcpserver`** — the shared pojo types (`ToolDefinition`,
-  `ToolParameter`, `ToolExecutor`) are defined directly in this library under the
-  `com.lantz.mcpserver.pojo` / `com.lantz.mcpserver` packages. A consuming application
-  that also depends on `com.lantz:mcpserver ≥ 1.4.0` gets these types transitively from
-  mcpserver, which itself depends on mcpclient — no duplication occurs.
+- **`api 'com.lantz:mcp-api:1.0.0'`** — the shared tool model (`ToolDefinition`,
+  `ToolParameter`, `ToolExecutor`, `ToolErrors`, package `com.lantz.mcp.api`) comes from the
+  framework-free `mcp-api` library. mcpclient and mcpserver do not depend on each other; both
+  depend on mcp-api, so an application using both gets one copy of the types.
 
 ## Source layout
 
 ```
 src/main/java/
-├── com/lantz/mcpserver/
-│   ├── ToolExecutor.java           @FunctionalInterface — execute(JsonNode, String) throws Exception
-│   └── pojo/
-│       ├── ToolDefinition.java     Per-tool descriptor: name, description, parameters,
-│       │                           hasTool predicate, executeTool executor
-│       └── ToolParameter.java      name + description record; maps to one inputSchema property
-│
-└── com/lantz/mcpclient/
+└── com/lantz/mcpclient/            (ToolDefinition / ToolParameter / ToolExecutor come from mcp-api)
     ├── McpClientSupport.java       Connects to one MCP server (stdio or HTTP); calls listTools()
-    │                               and executeAsContent(). For stdio it wraps a LangChain4j
-    │                               DefaultMcpClient; for HTTP it wraps StreamableHttpMcpClient.
-    ├── StreamableHttpMcpClient.java  package-private McpClient implementing the Streamable HTTP
-    │                               transport: initialize handshake, POST /mcp JSON-RPC,
-    │                               Mcp-Session-Id capture, "Name: Value" header parsing.
-    ├── SseSupport.java             package-private — parses SSE (text/event-stream) frames into
-    │                               the embedded JSON-RPC message.
-    ├── McpJsonSchemaParser.java    package-private — converts an MCP tool inputSchema into a
-    │                               LangChain4j ToolSpecification.
+    │                               and executeAsContent(). Wraps a LangChain4j DefaultMcpClient
+    │                               over StdioMcpTransport or StreamableHttpMcpTransport; rebuilds a
+    │                               broken HTTP connection in maintainConnection().
+    ├── ReconnectBackoff.java       backoff for maintainConnection(): 30 s, doubling, capped at 15 min
+    ├── RemoteToolSchemas.java      package-private — ToolSpecification → ToolParameter list
+    ├── StaleJars.java              deletes mcp-*.jar temp files left by earlier, killed JVMs
     ├── McpHttpProperties.java      @ConfigurationProperties("mcp.http") binding mcp.http.servers[*]
     ├── ExternalMcpRegistry.java    Spring @Component — scans classpath:/mcp/*.jar at startup,
     │                               launches each as a stdio subprocess, connects each configured
@@ -80,7 +72,8 @@ src/main/java/
 
 ## Standalone usage (without mcpserver)
 
-Add the dependency and `mavenLocal()` to your Spring Boot application:
+Add the dependency to your Spring Boot application (`mavenLocal()` when built outside
+`~/git/ai/cluster-build`):
 
 ```groovy
 repositories {
@@ -89,7 +82,7 @@ repositories {
 }
 
 dependencies {
-    implementation 'com.lantz:mcpclient:1.0.0'
+    implementation 'com.lantz:mcpclient:2.0.0'
 }
 ```
 
@@ -138,7 +131,7 @@ Configure HTTP MCP servers declaratively under `mcp.http.servers[*]` (bound by
 
 ```properties
 mcp.http.servers[0].name=mcpsample
-mcp.http.servers[0].url=http://10.0.1.99:8080
+mcp.http.servers[0].url=http://mcp-host:8080
 mcp.http.servers[0].timeout-seconds=30
 mcp.http.servers[0].headers[0]=Authorization: Bearer ghp_xxx
 ```
@@ -150,7 +143,7 @@ and per-request auth headers as a `List<String>` of `"Name: Value"` lines:
 ```java
 McpClientSupport client = McpClientSupport.forHttp(
         "my-server",
-        "http://10.0.1.99:8080",
+        "http://mcp-host:8080",
         Duration.ofSeconds(30),
         List.of("Authorization: Bearer ghp_xxx"));
 // Register tools from the client into your own list...
@@ -166,6 +159,8 @@ McpClientSupport client = McpClientSupport.forHttp(
 | `mcp.http.servers[N].url` | `""` (required) | Base URL, e.g. `http://host:8080`; `/mcp` is appended if absent. Blank entries are skipped |
 | `mcp.http.servers[N].enabled` | `true` | Set `false` to skip this server without removing it |
 | `mcp.http.servers[N].timeout-seconds` | _(inherits `mcp.external.tool-timeout-seconds`)_ | Per-server tool-call timeout override |
+| `mcp.http.servers[N].protocol-version` | _(auto-detect)_ | Pin the MCP protocol version, e.g. `2025-11-25` |
+| `mcp.http.health-check-interval-seconds` | `30` | How often each HTTP connection is checked and rebuilt if broken; `0` disables |
 | `mcp.http.servers[N].headers[M]` | _(empty)_ | `Name: Value` auth headers sent on every request (e.g. `Authorization: Bearer <token>`, `X-API-Key: secret`). Blank/malformed entries ignored |
 
 External HTTP MCP servers are bound by the `McpHttpProperties`
@@ -174,20 +169,19 @@ configured by index.
 
 ## Usage with mcpserver
 
-`com.lantz:mcpserver ≥ 1.4.0` declares `mcpclient` as an `api` dependency, so adding
-mcpserver to your application transitively provides mcpclient. You do **not** need a
-separate `implementation 'com.lantz:mcpclient:1.0.0'` line.
+mcpserver does not depend on mcpclient; declare both to serve your own tools and re-expose
+external ones:
 
 ```groovy
 dependencies {
-    implementation 'com.lantz:mcpserver:1.4.0'   // mcpclient comes transitively
+    implementation 'com.lantz:mcpserver:2.1.0'
+    implementation 'com.lantz:mcpclient:2.0.0'
 }
 ```
 
-The shared pojo types (`ToolDefinition`, `ToolParameter`, `ToolExecutor`) live in
-mcpclient under the `com.lantz.mcpserver.pojo` / `com.lantz.mcpserver` packages.
-mcpserver's `McpToolProvider` interface uses these same types, so there is no type
-mismatch when mixing tools from `ExternalMcpRegistry` with internally defined tools.
+Both use the same `com.lantz.mcp.api` types (`ToolDefinition`, `ToolParameter`, `ToolExecutor`)
+from mcp-api, so there is no type mismatch when mixing tools from `ExternalMcpRegistry` with
+internally defined tools.
 
 **Wiring external tools into McpToolProvider:**
 
@@ -206,8 +200,9 @@ public class MyMcpTools implements McpToolProvider {
             ToolDefinition.of("my_tool", "Does something useful.",
                 List.of(new ToolParameter("input", "The input value.")),
                 prompt -> prompt.contains("something useful"),
-                (args, key) -> { /* ... */ return result; },
-                false)   // needsNarration — true if result is structured data requiring LLM narration
+                (args, key) -> { /* ... */ return result; })
+                // needsNarration() defaults to false; override it in a ToolDefinition subclass
+                // for structured results that an LLM should narrate
         );
 
         List<ToolDefinition> all = new ArrayList<>(internal);
@@ -240,13 +235,12 @@ mcpclient
   │
   └── McpClientSupport (one per external server)
           │  stdio: wraps LangChain4j DefaultMcpClient + StdioMcpTransport
-          │  http:  wraps StreamableHttpMcpClient (+ SseSupport, McpJsonSchemaParser)
+          │  http:  wraps LangChain4j DefaultMcpClient + StreamableHttpMcpTransport
           │  calls listTools() → converts ToolSpecification → ToolDefinition
           └─ calls executeTool() → tools/call → returns ArrayNode content blocks
 
-      ToolDefinition / ToolParameter / ToolExecutor  [com.lantz.mcpserver.pojo / .mcpserver]
-          Shared with mcpserver ≥ 1.4.0 via transitive api dependency.
-          Applications using only mcpclient get them directly from this library.
+      ToolDefinition / ToolParameter / ToolExecutor  [com.lantz.mcp.api, from mcp-api]
+          The same types mcpserver uses; both libraries re-export mcp-api as `api`.
 ```
 
 ## Testing
@@ -260,7 +254,7 @@ Tests use Mockito and reflection to exercise all paths without launching real MC
 subprocesses. A minimal `src/test/resources/mcp/dummy.jar` stands in for a real MCP
 server JAR so that classpath-scanning paths are exercised in CI. The HTTP transport is
 tested against an in-process `com.sun.net.httpserver.HttpServer` covering both plain-JSON
-and SSE responses. Current coverage is ≈ 0.963 line / 0.964 branch.
+and SSE responses.
 
 ## Exploring the codebase
 

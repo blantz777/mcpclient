@@ -9,15 +9,18 @@ application.
 
 ```bash
 ./gradlew build                  # compile, test, Jacoco coverage check (LINE ≥ 0.95 AND BRANCH ≥ 0.95)
-./gradlew publishToMavenLocal    # install com.lantz:mcpclient:1.0.0 to ~/.m2
 ./gradlew jacocoTestReport       # HTML coverage → build/reports/jacoco/test/html/
+./gradlew publishToMavenLocal    # only needed to build a consumer on its own, outside cluster-build
 ```
 
-The `check` task fails the build unless **LINE ≥ 0.95 AND BRANCH ≥ 0.95** (enforced by
-`jacocoTestCoverageVerification` in `build.gradle`). Current actuals are ≈ 0.968 line / 0.971
-branch.
+Inside the cluster, build through the composite build: `cd ~/git/ai/cluster-build && ./check-all.sh
+mcpclient` checks this library and Ai-router (its only consumer) against source. A standalone
+build resolves `com.lantz:mcp-api` from `mavenLocal()`.
 
-Artifact coordinates: **`com.lantz:mcpclient:1.0.0`**
+The `check` task fails the build unless **LINE ≥ 0.95 AND BRANCH ≥ 0.95** (enforced by
+`jacocoTestCoverageVerification` in `build.gradle`).
+
+Artifact coordinates: **`com.lantz:mcpclient:2.0.0`**
 
 Javadoc is automatically expanded to `javadoc/` after every build.
 
@@ -34,23 +37,17 @@ Javadoc is automatically expanded to `javadoc/` after every build.
   `langchain4j-bom:1.21.0` import resolves `langchain4j-mcp` to `1.21.0-beta31` internally
   (`langchain4j.beta.version` in the BOM's own POM), so this project's directly-pinned
   `langchain4jVersion` must track that beta suffix, not the bom version, when upgrading.
-- **No dependency on `com.lantz:mcpserver`** — the pojo types (`ToolDefinition`,
-  `ToolParameter`, `ToolExecutor`) are owned here. `com.lantz:mcpserver ≥ 1.4.0`
-  declares this library as `api`, making mcpclient a transitive dependency of mcpserver.
-  Consumers using both get one copy of the types; consumers using only mcpclient are
-  not forced to pull in mcpserver.
+- **`api 'com.lantz:mcp-api:1.0.0'`** — the shared tool model (`ToolDefinition`,
+  `ToolParameter`, `ToolExecutor`, `ToolErrors`, package `com.lantz.mcp.api`) lives in the
+  framework-free `mcp-api` library and is re-exported as `api`. mcpclient and mcpserver are
+  independent of each other; both depend on mcp-api, so a consumer using both gets one copy of
+  the types.
 
 ## Source layout
 
 ```
 src/main/java/
-├── com/lantz/mcpserver/
-│   ├── ToolExecutor.java           @FunctionalInterface — execute(JsonNode, String) throws Exception
-│   └── pojo/
-│       ├── ToolDefinition.java     name, description, parameters, needsNarration flag, hasTool predicate, executeTool
-│       └── ToolParameter.java      name + description record
-│
-└── com/lantz/mcpclient/
+└── com/lantz/mcpclient/            (ToolDefinition / ToolParameter / ToolExecutor come from mcp-api)
     ├── McpClientSupport.java       One connection to one MCP server (stdio or HTTP transport)
     │                               forStdio() / forHttp(name, baseUrl, timeout, headers) factories
     │                               buildToolDefinitions() — calls listTools(), converts to ToolDefinition
@@ -66,8 +63,13 @@ src/main/java/
     │                               (mcp-*.jar); the first call per JVM first deletes mcp-*.jar left in
     │                               java.io.tmpdir by killed/crashed earlier runs (StaleJars)
     │                               predicateFromName() — auto-derives hasTool keyword predicate
+    │                               maintainConnection() — HTTP health check; rebuilds a broken client
+    ├── ReconnectBackoff.java       backoff for maintainConnection(): 30 s, doubling, capped at 15 min
+    ├── RemoteToolSchemas.java      ToolSpecification → ToolParameter list (required → optional flag)
+    ├── StaleJars.java              once per JVM, deletes mcp-*.jar left in java.io.tmpdir
     ├── McpHttpProperties.java      @ConfigurationProperties("mcp.http") — binds mcp.http.servers[*]
-    │                               (name, url, enabled, timeout-seconds, headers[]).
+    │                               (name, url, enabled, timeout-seconds, protocol-version, headers[])
+    │                               and health-check-interval-seconds (default 30).
     ├── ExternalMcpRegistry.java    @Component — scans classpath:/mcp/*.jar at @PostConstruct,
     │                               launches each as stdio subprocess, then connects each enabled
     │                               mcp.http.servers[*] entry; aggregates tool definitions.
@@ -83,9 +85,7 @@ Both transports are LangChain4j's own — `McpClientSupport` no longer hand-roll
 code. `forStdio()` builds a `StdioMcpTransport` and `forHttp()` builds a `StreamableHttpMcpTransport`
 (`dev.langchain4j.mcp.client.transport.*`); either is wrapped in a `DefaultMcpClient` that owns the
 `initialize` handshake, protocol-version negotiation, `Mcp-Session-Id` handling, SSE parsing, and
-inputSchema → `ToolSpecification` conversion. (An earlier version of this library implemented all of
-that itself in now-deleted `StreamableHttpMcpClient`/`SseSupport`/`McpJsonSchemaParser` classes —
-removed when LangChain4j's own MCP client became capable enough to replace them.)
+inputSchema → `ToolSpecification` conversion.
 
 ## Architecture
 
@@ -122,24 +122,18 @@ ToolDefinition (per tool)
 
 ## MCP protocol version compatibility
 
-This library's servers (`mcpsample`, `git-agent`, anything built on `com.lantz:mcpserver`) all
-implement MCP protocol revision **2024-11-05** (see `mcpserver`'s own CLAUDE.md). Since
-langchain4j-mcp 1.19.0, `DefaultMcpClient` defaults to a "modern-first" auto-detect: it probes with
-a `server/discover` call (2026-07-28 spec), and on any non-modern-specific error code falls back to
-a fixed legacy `initialize` at protocol version `"2025-11-25"` — it does **not** auto-detect all the
-way down to `2024-11-05` (a `PROTOCOL_VERSION_LEGACY_OLD` constant exists but is only used when
-`.protocolVersion("2024-11-05")` is set explicitly).
+The servers this library talks to in the cluster (`mcpsample`, `git-agent`, Ai-router — anything
+built on `com.lantz:mcpserver`) run on the official MCP Java SDK and negotiate 2025-03-26,
+2025-06-18 and 2025-11-25 over HTTP (stdio additionally 2024-11-05); see `mcpserver`'s CLAUDE.md.
 
-This still works against our 2024-11-05 servers: `McpService`'s dispatch table returns the standard
-JSON-RPC `-32601` ("method not found") for unrecognized methods like `server/discover`, which is
-not one of langchain4j-mcp's modern-error codes (`-32020/-32021/-32022`), so the client correctly
-falls back to legacy `initialize`. The legacy path sends `protocolVersion: "2025-11-25"` but never
-validates the server's response against it — it just parses `capabilities` and proceeds — so the
-mismatch with our server's declared `"2024-11-05"` is silently tolerated. Verified with a live
-round-trip smoke test (both `forStdio` and `forHttp`, against `mcpsample`) after the 1.19.0 upgrade;
-no explicit `.protocolVersion(...)` pin was needed. If a future langchain4j-mcp release tightens
-this validation, pin `.protocolVersion("2025-11-25")` (or `"2024-11-05"`, which routes through the
-same legacy path) in `McpClientSupport.forStdio`/`forHttp` to skip the auto-detect probe entirely.
+`DefaultMcpClient` (langchain4j-mcp) defaults to a "modern-first" auto-detect: it probes with a
+`server/discover` call, and on any error code other than its modern-specific ones
+(`-32020/-32021/-32022`) falls back to a legacy `initialize` at protocol version `"2025-11-25"`.
+A method-not-found reply to `server/discover` therefore lands on `initialize` 2025-11-25, which our
+servers support. To skip the probe, pin a version per HTTP server with
+`mcp.http.servers[N].protocol-version` (passed to `McpClientSupport.forHttp`); a blank value means
+auto-detect. `McpHttpIntegrationTest` in mcpserver exercises both the auto-detect and pinned paths
+with LangChain4j's `DefaultMcpClient`, the client this library wraps.
 
 ## Bundling MCP server JARs
 
@@ -168,6 +162,8 @@ suffix: `weather-server-1.0.0.jar` → `weather-server`.
 | `mcp.http.servers[N].url` | _(required)_ | Base URL, e.g. `http://host:8080`; `/mcp` is appended |
 | `mcp.http.servers[N].enabled` | `true` | Set to `false` to skip this server without removing it |
 | `mcp.http.servers[N].timeout-seconds` | _(inherits tool-timeout-seconds)_ | Per-tool-call timeout override |
+| `mcp.http.servers[N].protocol-version` | _(auto-detect)_ | Pin the MCP protocol version, e.g. `2025-11-25` |
+| `mcp.http.health-check-interval-seconds` | `30` | How often each HTTP connection is checked and rebuilt if broken; `0` disables |
 | `mcp.http.servers[N].headers[M]` | _(empty)_ | `Name: Value` auth headers sent on every request (e.g. `X-API-Key: secret`, `Authorization: Bearer <token>`). Blank/malformed entries ignored |
 
 Any number of HTTP MCP servers can be configured by index. Example:
@@ -201,20 +197,19 @@ mcp.http.servers[1].headers[0]=X-API-Key: my-secret-key
   `getDeclaredConstructor(...).setAccessible(true)` to build available/unavailable
   instances for testing without going through the full stdio handshake.
 - **Coverage gate** — Jacoco `jacocoTestCoverageVerification` enforces **LINE ≥ 0.95 AND
-  BRANCH ≥ 0.95**, wired into the `check` task. Current actuals ≈ 0.968 line / 0.971 branch.
+  BRANCH ≥ 0.95**, wired into the `check` task.
 
 ## Rebuilding after changes
 
-If `ToolDefinition`, `ToolParameter`, `ToolExecutor`, `McpClientSupport`, or
-`ExternalMcpRegistry` change, republish before rebuilding any dependent project:
+Ai-router (`com.lantz:mcpclient:2.0.0`) is the only consumer. After a change, run
+`cd ~/git/ai/cluster-build && ./check-all.sh mcpclient`: the composite build substitutes this
+library's source into Ai-router, so nothing needs publishing first. `./gradlew publishLibraries`
+in cluster-build refreshes `~/.m2` only for building Ai-router on its own. The tool model
+(`ToolDefinition`, `ToolParameter`, `ToolExecutor`) is in mcp-api: `./check-all.sh mcp-api`.
 
-```bash
-cd ~/git/mcpclient && ./gradlew publishToMavenLocal
-cd ~/git/mcpserver  && ./gradlew publishToMavenLocal   # mcpserver declares mcpclient as api
-```
+## History
 
-Both must be published before building `Ai-router`, which depends on `mcpserver:1.6.0`
-(which transitively provides mcpclient).
+How the transports, protocol handling and tool model got here: `documentation/HISTORY.md`.
 
 ## Open items
 

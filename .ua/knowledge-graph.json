@@ -1,2673 +1,2137 @@
 {
-  "version": "1.0.0",
-  "project": {
-    "name": "mcpclient",
-    "languages": [
-      "batch",
-      "gradle",
-      "java",
-      "markdown",
-      "properties",
-      "xml"
-    ],
-    "frameworks": [
-      "Spring Boot",
-      "Jakarta"
-    ],
-    "description": "Reusable Spring Boot library for connecting to external MCP (Model Context Protocol) servers as a client: discovers server JARs on the classpath at startup, launches/connects via stdio or HTTP, calls tools at runtime, and exposes them as ToolDefinition instances that any McpToolProvider implementation can include in its tool catalogue.",
-    "analyzedAt": "2026-10-28T16:41:54Z",
-    "gitCommitHash": "018839f7ff8f01297feb4b4b429815f1e43fe3b2"
+ "version": "1.0.0",
+ "project": {
+  "name": "mcpclient",
+  "languages": [
+   "batch",
+   "gradle",
+   "java",
+   "markdown",
+   "properties",
+   "xml"
+  ],
+  "frameworks": [
+   "Spring Boot",
+   "Jakarta",
+   "LangChain4j MCP",
+   "JUnit"
+  ],
+  "description": "Reusable Spring Boot library for connecting to external MCP (Model Context Protocol) servers as a client: discovers server JARs at startup, connects via stdio or HTTP, and exposes their tools as ToolDefinition instances for any McpToolProvider tool catalogue.",
+  "analyzedAt": "2026-11-09T21:01:48Z",
+  "gitCommitHash": "f875884fbf8c16b88832ff8fe7b4fd27294be0d0"
+ },
+ "nodes": [
+  {
+   "id": "document:TODO.md",
+   "type": "document",
+   "name": "TODO.md",
+   "filePath": "TODO.md",
+   "summary": "Tracks a single open technical-debt item: the application-specific buildPromptMessage() switch statement in ExternalMcpRegistry should be moved out of this library and into consuming applications such as Ai-router's ClusterConfig.",
+   "tags": [
+    "documentation",
+    "technical-debt",
+    "refactoring",
+    "todo"
+   ],
+   "complexity": "simple"
   },
-  "nodes": [
-    {
-      "id": "file:src/main/java/com/lantz/mcpserver/ToolExecutor.java",
-      "type": "file",
-      "name": "ToolExecutor.java",
-      "filePath": "src/main/java/com/lantz/mcpserver/ToolExecutor.java",
-      "summary": "Defines the @FunctionalInterface contract implemented by every tool backend to perform the actual invocation of an MCP tool call given JSON arguments and a memory key.",
-      "tags": [
-        "functional-interface",
-        "contract",
-        "tool-execution",
-        "tested"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "class:src/main/java/com/lantz/mcpserver/ToolExecutor.java:ToolExecutor",
-      "type": "class",
-      "name": "ToolExecutor",
-      "filePath": "src/main/java/com/lantz/mcpserver/ToolExecutor.java",
-      "lineRange": [
-        25,
-        39
-      ],
-      "summary": "Single-method functional interface `execute(JsonNode arguments, String memoryKey)` that ToolDefinition delegates to when a tool is invoked; implementations throw Exception on failure.",
-      "tags": [
-        "functional-interface",
-        "interface"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "file:src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java",
-      "type": "file",
-      "name": "ToolDefinition.java",
-      "filePath": "src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java",
-      "summary": "Immutable POJO describing one callable MCP tool \u2014 name, description, parameters, a matcher predicate, an executor, and an optional source \u2014 used as the shared tool representation across the mcpclient/mcpserver ecosystem.",
-      "tags": [
-        "data-model",
-        "pojo",
-        "immutable",
-        "shared-type",
-        "tested"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "class:src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java:ToolDefinition",
-      "type": "class",
-      "name": "ToolDefinition",
-      "filePath": "src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java",
-      "lineRange": [
-        35,
-        233
-      ],
-      "summary": "Core value type wrapping a tool's identity, parameter schema, keyword-matching predicate, and executor; validates required fields on construction, defensively copies its parameter list, and provides `of()` factory methods plus `hasTool`/`executeTool` for the tool-invocation contract.",
-      "tags": [
-        "data-model",
-        "factory",
-        "value-object"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java:ToolDefinition@57",
-      "type": "function",
-      "name": "ToolDefinition",
-      "filePath": "src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java",
-      "lineRange": [
-        57,
-        70
-      ],
-      "summary": "Canonical constructor accepting name, description, parameters, matcher, executor, and source; validates the required fields with Objects.requireNonNull and defensively copies the parameters list via List.copyOf.",
-      "tags": [
-        "constructor",
-        "validation"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java:ToolDefinition@84",
-      "type": "function",
-      "name": "ToolDefinition",
-      "filePath": "src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java",
-      "lineRange": [
-        84,
-        91
-      ],
-      "summary": "Convenience constructor overload omitting the optional source, for callers that don't need to track a tool's originating server.",
-      "tags": [
-        "constructor",
-        "overload"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java:of@204",
-      "type": "function",
-      "name": "of",
-      "filePath": "src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java",
-      "lineRange": [
-        204,
-        211
-      ],
-      "summary": "Static factory method that builds a ToolDefinition without an explicit source, delegating to the source-less constructor.",
-      "tags": [
-        "factory-method",
-        "static"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java:of@224",
-      "type": "function",
-      "name": "of",
-      "filePath": "src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java",
-      "lineRange": [
-        224,
-        232
-      ],
-      "summary": "Static factory method that builds a ToolDefinition with an explicit source, delegating to the canonical constructor.",
-      "tags": [
-        "factory-method",
-        "static"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java:hasTool",
-      "type": "function",
-      "name": "hasTool",
-      "filePath": "src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java",
-      "lineRange": [
-        175,
-        177
-      ],
-      "summary": "Returns a Predicate<String> testing whether a given prompt matches this tool's keyword matcher, used to auto-select relevant tools for a user prompt.",
-      "tags": [
-        "predicate",
-        "matching"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java:executeTool",
-      "type": "function",
-      "name": "executeTool",
-      "filePath": "src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java",
-      "lineRange": [
-        187,
-        189
-      ],
-      "summary": "Executes the tool by delegating to the configured ToolExecutor's execute(arguments, memoryKey), returning its JSON result content.",
-      "tags": [
-        "execution",
-        "delegation"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "file:src/test/java/com/lantz/mcpclient/McpClientSupportHttpTest.java",
-      "type": "file",
-      "name": "McpClientSupportHttpTest.java",
-      "filePath": "src/test/java/com/lantz/mcpclient/McpClientSupportHttpTest.java",
-      "summary": "Integration-style test suite that stands up an in-process com.sun.net.httpserver.HttpServer to exercise McpClientSupport.forHttp() and the underlying Streamable HTTP transport \u2014 covering tool discovery and parameter extraction, tool execution, SSE event-stream responses, custom auth headers, and JSON-RPC error handling.",
-      "tags": [
-        "test",
-        "integration-test",
-        "http-transport",
-        "sse"
-      ],
-      "complexity": "complex",
-      "languageNotes": "Exercises both plain-JSON and text/event-stream (SSE) response paths against a real local server rather than mocks, verifying Mcp-Session-Id capture and header negotiation end to end."
-    },
-    {
-      "id": "class:src/test/java/com/lantz/mcpclient/McpClientSupportHttpTest.java:McpClientSupportHttpTest",
-      "type": "class",
-      "name": "McpClientSupportHttpTest",
-      "filePath": "src/test/java/com/lantz/mcpclient/McpClientSupportHttpTest.java",
-      "lineRange": [
-        1,
-        526
-      ],
-      "summary": "JUnit test class validating the HTTP MCP transport path (McpClientSupport.forHttp) against a real local HttpServer, including SSE handling, header propagation, and error-path behavior for buildToolDefinitions/executeAsContent/liveStatus.",
-      "tags": [
-        "test",
-        "junit",
-        "http",
-        "transport-test"
-      ],
-      "complexity": "complex"
-    },
-    {
-      "id": "document:README.md",
-      "type": "document",
-      "name": "README.md",
-      "filePath": "README.md",
-      "summary": "Public-facing README explaining the mcpclient library's purpose (consuming external MCP servers as a client), artifact coordinates, dependency notes, source layout, standalone and mcpserver-integrated usage examples, configuration properties, and testing instructions.",
-      "tags": [
-        "documentation",
-        "entry-point",
-        "usage-guide",
-        "overview"
-      ],
-      "complexity": "complex"
-    },
-    {
-      "id": "document:TODO.md",
-      "type": "document",
-      "name": "TODO.md",
-      "filePath": "TODO.md",
-      "summary": "Tracks a single open technical-debt item: the application-specific buildPromptMessage() switch statement in ExternalMcpRegistry should be moved out of this library and into consuming applications such as Ai-router's ClusterConfig.",
-      "tags": [
-        "documentation",
-        "technical-debt",
-        "refactoring",
-        "todo"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "file:gradlew.bat",
-      "type": "file",
-      "name": "gradlew.bat",
-      "filePath": "gradlew.bat",
-      "summary": "Standard Gradle wrapper launcher script for Windows that locates a Java executable via JAVA_HOME and invokes gradle-wrapper.jar with the user's arguments.",
-      "tags": [
-        "build-system",
-        "script",
-        "windows",
-        "gradle-wrapper"
-      ],
-      "complexity": "moderate",
-      "languageNotes": "Boilerplate generated by the Gradle wrapper task; unmodified from the standard Apache-licensed template."
-    },
-    {
-      "id": "config:settings.gradle",
-      "type": "config",
-      "name": "settings.gradle",
-      "filePath": "settings.gradle",
-      "summary": "Minimal Gradle settings file declaring the root project name as 'mcpclient'.",
-      "tags": [
-        "configuration",
-        "gradle",
-        "build-system"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "file:gradle/wrapper/gradle-wrapper.jar",
-      "type": "file",
-      "name": "gradle-wrapper.jar",
-      "filePath": "gradle/wrapper/gradle-wrapper.jar",
-      "summary": "Binary Gradle Wrapper bootstrap JAR that downloads and launches the pinned Gradle distribution; not human-readable source.",
-      "tags": [
-        "build-system",
-        "binary",
-        "gradle-wrapper"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "config:gradle/wrapper/gradle-wrapper.properties",
-      "type": "config",
-      "name": "gradle-wrapper.properties",
-      "filePath": "gradle/wrapper/gradle-wrapper.properties",
-      "summary": "Gradle Wrapper configuration pinning the project's build to Gradle 9.2.1 and setting distribution download locations and network timeout.",
-      "tags": [
-        "configuration",
-        "build-system",
-        "gradle-wrapper"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "file:gradlew",
-      "type": "file",
-      "name": "gradlew",
-      "filePath": "gradlew",
-      "summary": "POSIX shell launcher script for the Gradle Wrapper that locates or downloads the correct Gradle distribution and invokes it with project build tasks (build, test, publishToMavenLocal, jacocoTestReport).",
-      "tags": [
-        "build-system",
-        "entry-point",
-        "shell-script"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "file:src/main/java/com/lantz/mcpclient/McpClientAutoConfiguration.java",
-      "type": "file",
-      "name": "McpClientAutoConfiguration.java",
-      "filePath": "src/main/java/com/lantz/mcpclient/McpClientAutoConfiguration.java",
-      "summary": "Spring Boot @AutoConfiguration that registers the ExternalMcpRegistry bean (unless one already exists) and enables McpHttpProperties binding; activated automatically via META-INF/spring/...AutoConfiguration.imports when this library is on the classpath.",
-      "tags": [
-        "entry-point",
-        "config",
-        "spring-boot",
-        "autoconfiguration",
-        "tested"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "class:src/main/java/com/lantz/mcpclient/McpClientAutoConfiguration.java:McpClientAutoConfiguration",
-      "type": "class",
-      "name": "McpClientAutoConfiguration",
-      "filePath": "src/main/java/com/lantz/mcpclient/McpClientAutoConfiguration.java",
-      "lineRange": [
-        28,
-        48
-      ],
-      "summary": "Spring @AutoConfiguration class that conditionally defines the ExternalMcpRegistry bean and enables McpHttpProperties as configuration properties for the consuming application.",
-      "tags": [
-        "autoconfiguration",
-        "spring-boot",
-        "bean-factory"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "file:src/main/java/com/lantz/mcpserver/pojo/ToolParameter.java",
-      "type": "file",
-      "name": "ToolParameter.java",
-      "filePath": "src/main/java/com/lantz/mcpserver/pojo/ToolParameter.java",
-      "summary": "Immutable record describing a single MCP tool input parameter (name, description, optional flag) that maps to one entry in a tool's JSON inputSchema.properties.",
-      "tags": [
-        "data-model",
-        "record",
-        "mcp-schema",
-        "tested"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "class:src/main/java/com/lantz/mcpserver/pojo/ToolParameter.java:ToolParameter",
-      "type": "class",
-      "name": "ToolParameter",
-      "filePath": "src/main/java/com/lantz/mcpserver/pojo/ToolParameter.java",
-      "lineRange": [
-        26,
-        38
-      ],
-      "summary": "Record type with fields name, description, and optional; provides a convenience two-argument constructor that defaults optional to false for required parameters.",
-      "tags": [
-        "record",
-        "data-model",
-        "mcp-schema"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "file:src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports",
-      "type": "file",
-      "name": "org.springframework.boot.autoconfigure.AutoConfiguration.imports",
-      "filePath": "src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports",
-      "summary": "Spring Boot 3 auto-configuration registration file listing McpClientAutoConfiguration as the single auto-configuration class this library contributes, enabling it to activate automatically on any consuming application's classpath.",
-      "tags": [
-        "spring-boot",
-        "autoconfiguration",
-        "entry-point"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "file:src/test/java/com/lantz/mcpclient/McpHttpPropertiesTest.java",
-      "type": "file",
-      "name": "McpHttpPropertiesTest.java",
-      "filePath": "src/test/java/com/lantz/mcpclient/McpHttpPropertiesTest.java",
-      "summary": "Unit tests for McpHttpProperties covering Spring Binder-based indexed-list binding with relaxed property names and nested headers, plus default values and null-coercion behavior of setServers/setHeaders.",
-      "tags": [
-        "test",
-        "spring-boot",
-        "configuration-properties"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "file:src/test/java/com/lantz/mcpserver/ToolExecutorTest.java",
-      "type": "file",
-      "name": "ToolExecutorTest.java",
-      "filePath": "src/test/java/com/lantz/mcpserver/ToolExecutorTest.java",
-      "summary": "Single-test suite verifying the ToolExecutor functional interface can be implemented as a lambda and invoked to produce MCP-style content JSON.",
-      "tags": [
-        "test",
-        "functional-interface"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "file:src/test/java/com/lantz/mcpserver/pojo/ToolDefinitionTest.java",
-      "type": "file",
-      "name": "ToolDefinitionTest.java",
-      "filePath": "src/test/java/com/lantz/mcpserver/pojo/ToolDefinitionTest.java",
-      "summary": "Extensive unit test suite covering ToolParameter field storage/equality/toString and ToolDefinition's factory method, null-argument validation, immutable parameter list, hasTool predicate matching, and executeTool delegation including exception propagation.",
-      "tags": [
-        "test",
-        "data-model",
-        "validation"
-      ],
-      "complexity": "complex"
-    },
-    {
-      "id": "file:src/test/resources/mcp/dummy.jar",
-      "type": "file",
-      "name": "dummy.jar",
-      "filePath": "src/test/resources/mcp/dummy.jar",
-      "summary": "Minimal 22-byte ZIP end-of-central-directory-only JAR placed on the test classpath so ExternalMcpRegistry's classpath:/mcp/*.jar scanning logic can be exercised without a real MCP server JAR.",
-      "tags": [
-        "test-fixture",
-        "binary",
-        "classpath-scanning"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
-      "type": "file",
-      "name": "ExternalMcpRegistry.java",
-      "filePath": "src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
-      "summary": "Spring @Component registry that auto-discovers bundled /mcp/*.jar stdio MCP servers and configured HTTP MCP servers at startup, aggregates their tools as ToolDefinition instances, and runs a background health-check thread that reconnects HTTP servers and registers late-arriving tools.",
-      "tags": [
-        "service",
-        "registry",
-        "spring-component",
-        "mcp-client",
-        "health-check",
-        "tested"
-      ],
-      "complexity": "complex",
-      "languageNotes": "Uses @PostConstruct initialization, optional @Autowired field injection with a non-Spring fallback, and a CopyOnWriteArrayList so the health-check thread can append tools safely while readers iterate."
-    },
-    {
-      "id": "class:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:ExternalMcpRegistry",
-      "type": "class",
-      "name": "ExternalMcpRegistry",
-      "filePath": "src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
-      "lineRange": [
-        60,
-        388
-      ],
-      "summary": "Central registry class holding MCP client connections and the aggregated, unmodifiable tool list exposed to the host application; supports graceful degradation when servers fail to start.",
-      "tags": [
-        "registry",
-        "service",
-        "spring-component",
-        "mcp-client"
-      ],
-      "complexity": "complex"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:init",
-      "type": "function",
-      "name": "init",
-      "filePath": "src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
-      "lineRange": [
-        104,
-        122
-      ],
-      "summary": "@PostConstruct entry point that discovers stdio JAR servers, connects each enabled HTTP server, aggregates tools from available clients, and starts health checks.",
-      "tags": [
-        "initialization",
-        "lifecycle",
-        "discovery"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:allToolDefinitions",
-      "type": "function",
-      "name": "allToolDefinitions",
-      "filePath": "src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
-      "lineRange": [
-        130,
-        132
-      ],
-      "summary": "Returns an unmodifiable view of all tool definitions aggregated from available MCP clients.",
-      "tags": [
-        "accessor",
-        "tools",
-        "public-api"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:clients",
-      "type": "function",
-      "name": "clients",
-      "filePath": "src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
-      "lineRange": [
-        142,
-        144
-      ],
-      "summary": "Returns an unmodifiable view of all registered MCP client connections, including unavailable ones.",
-      "tags": [
-        "accessor",
-        "public-api",
-        "mcp-client"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:buildPromptMessage",
-      "type": "function",
-      "name": "buildPromptMessage",
-      "filePath": "src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
-      "lineRange": [
-        160,
-        166
-      ],
-      "summary": "Builds a user-facing prompt/narration message for a given tool name, returning null for unknown tools.",
-      "tags": [
-        "prompt",
-        "tools",
-        "public-api"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:closeAll",
-      "type": "function",
-      "name": "closeAll",
-      "filePath": "src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
-      "lineRange": [
-        169,
-        178
-      ],
-      "summary": "Stops the health-check executor and closes every registered MCP client connection.",
-      "tags": [
-        "lifecycle",
-        "cleanup",
-        "shutdown"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:startHealthChecks",
-      "type": "function",
-      "name": "startHealthChecks",
-      "filePath": "src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
-      "lineRange": [
-        230,
-        244
-      ],
-      "summary": "Starts a daemon scheduled executor that periodically maintains reconnectable HTTP connections, skipping when the interval is disabled or no clients are reconnectable.",
-      "tags": [
-        "health-check",
-        "scheduling",
-        "concurrency"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:maintainConnections",
-      "type": "function",
-      "name": "maintainConnections",
-      "filePath": "src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
-      "lineRange": [
-        250,
-        269
-      ],
-      "summary": "Health-check tick that calls maintainConnection on each HTTP client, registers tools for servers connecting for the first time without duplication, and swallows per-client errors.",
-      "tags": [
-        "health-check",
-        "reconnection",
-        "resilience"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:discoverStdioClients",
-      "type": "function",
-      "name": "discoverStdioClients",
-      "filePath": "src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
-      "lineRange": [
-        282,
-        329
-      ],
-      "summary": "Scans the classpath for /mcp/*.jar resources, extracts each to a temp file, and launches it as a stdio MCP subprocess client, skipping JARs that fail extraction.",
-      "tags": [
-        "discovery",
-        "classpath-scan",
-        "stdio",
-        "subprocess"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:connectHttpServer",
-      "type": "function",
-      "name": "connectHttpServer",
-      "filePath": "src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
-      "lineRange": [
-        341,
-        369
-      ],
-      "summary": "Connects one configured HTTP MCP server using its URL, parsed headers, protocol version and per-server or inherited global timeout, warning on empty URLs.",
-      "tags": [
-        "http",
-        "connection",
-        "configuration"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:jarBaseName",
-      "type": "function",
-      "name": "jarBaseName",
-      "filePath": "src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
-      "lineRange": [
-        378,
-        387
-      ],
-      "summary": "Derives a client name from a JAR filename by stripping the version segment and extension, defaulting to 'unknown'.",
-      "tags": [
-        "utility",
-        "string-parsing",
-        "naming"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "file:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java",
-      "type": "file",
-      "name": "ExternalMcpRegistryTest.java",
-      "filePath": "src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java",
-      "summary": "JUnit/Mockito unit tests for ExternalMcpRegistry covering stdio JAR discovery, HTTP server connection with headers/timeouts/protocol version, tool aggregation, health-check scheduling and reconnection, shutdown, jarBaseName parsing, and auto-configuration bean creation.",
-      "tags": [
-        "test",
-        "unit-test",
-        "mockito",
-        "registry"
-      ],
-      "complexity": "complex"
-    },
-    {
-      "id": "class:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java:ExternalMcpRegistryTest",
-      "type": "class",
-      "name": "ExternalMcpRegistryTest",
-      "filePath": "src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java",
-      "lineRange": [
-        23,
-        586
-      ],
-      "summary": "Test class exercising ExternalMcpRegistry lifecycle, discovery, HTTP connection, and health-check behavior with spied registries and mocked McpClientSupport instances.",
-      "tags": [
-        "test",
-        "unit-test",
-        "mockito"
-      ],
-      "complexity": "complex"
-    },
-    {
-      "id": "function:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java:init_withAvailableClient_registersTools",
-      "type": "function",
-      "name": "init_withAvailableClient_registersTools",
-      "filePath": "src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java",
-      "lineRange": [
-        106,
-        134
-      ],
-      "summary": "Verifies that tools from an available stdio client are aggregated into the registry's tool list after init.",
-      "tags": [
-        "test",
-        "initialization",
-        "tools"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "function:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java:init_multipleHttpServers_connectsEachEnabledWithItsOwnTimeout",
-      "type": "function",
-      "name": "init_multipleHttpServers_connectsEachEnabledWithItsOwnTimeout",
-      "filePath": "src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java",
-      "lineRange": [
-        334,
-        364
-      ],
-      "summary": "Verifies each enabled HTTP server is connected with its own timeout while disabled servers are skipped.",
-      "tags": [
-        "test",
-        "http",
-        "configuration"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "function:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java:init_httpServerEnabled_passesHeadersAndInheritsGlobalTimeout",
-      "type": "function",
-      "name": "init_httpServerEnabled_passesHeadersAndInheritsGlobalTimeout",
-      "filePath": "src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java",
-      "lineRange": [
-        306,
-        332
-      ],
-      "summary": "Verifies configured HTTP headers are passed through and the global timeout is inherited when no per-server timeout is set.",
-      "tags": [
-        "test",
-        "http",
-        "headers"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "function:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java:init_passesProtocolVersionToCreateHttpClient",
-      "type": "function",
-      "name": "init_passesProtocolVersionToCreateHttpClient",
-      "filePath": "src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java",
-      "lineRange": [
-        368,
-        395
-      ],
-      "summary": "Verifies the configured MCP protocol version is forwarded to HTTP client creation.",
-      "tags": [
-        "test",
-        "http",
-        "protocol-version"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "function:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java:maintainConnections_registersToolsWhenServerFirstConnects",
-      "type": "function",
-      "name": "maintainConnections_registersToolsWhenServerFirstConnects",
-      "filePath": "src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java",
-      "lineRange": [
-        397,
-        417
-      ],
-      "summary": "Verifies that a server down at startup has its tools registered once the health check first connects it.",
-      "tags": [
-        "test",
-        "health-check",
-        "reconnection"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "function:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java:maintainConnections_reconnectOfKnownServer_doesNotDuplicateTools",
-      "type": "function",
-      "name": "maintainConnections_reconnectOfKnownServer_doesNotDuplicateTools",
-      "filePath": "src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java",
-      "lineRange": [
-        419,
-        437
-      ],
-      "summary": "Verifies reconnecting a previously known server does not duplicate its tools.",
-      "tags": [
-        "test",
-        "health-check",
-        "deduplication"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "function:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java:startHealthChecks_startsDaemonAndCloseAllStopsIt",
-      "type": "function",
-      "name": "startHealthChecks_startsDaemonAndCloseAllStopsIt",
-      "filePath": "src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java",
-      "lineRange": [
-        473,
-        488
-      ],
-      "summary": "Verifies health checks start a daemon thread that closeAll stops.",
-      "tags": [
-        "test",
-        "health-check",
-        "concurrency"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "function:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java:newHttpRegistry",
-      "type": "function",
-      "name": "newHttpRegistry",
-      "filePath": "src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java",
-      "lineRange": [
-        508,
-        532
-      ],
-      "summary": "Test fixture factory building a spied registry configured with HTTP properties and stubbed client creation.",
-      "tags": [
-        "test-helper",
-        "factory",
-        "fixture"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "function:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java:stubNoStdio",
-      "type": "function",
-      "name": "stubNoStdio",
-      "filePath": "src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java",
-      "lineRange": [
-        574,
-        585
-      ],
-      "summary": "Test helper stubbing the classpath resolver so no stdio JARs are discovered.",
-      "tags": [
-        "test-helper",
-        "stub",
-        "fixture"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "file:src/test/java/com/lantz/mcpclient/McpClientSupportTest.java",
-      "type": "file",
-      "name": "McpClientSupportTest.java",
-      "filePath": "src/test/java/com/lantz/mcpclient/McpClientSupportTest.java",
-      "summary": "Extensive unit tests for McpClientSupport covering tool-definition building and JSON-schema parameter extraction, tool execution results and errors, live status, close behavior, stdio connection failure, JAR extraction, stale-JAR cleanup, keyword-based prompt predicates, and HTTP header parsing.",
-      "tags": [
-        "test",
-        "unit-test",
-        "mockito",
-        "mcp-client",
-        "json-schema"
-      ],
-      "complexity": "complex"
-    },
-    {
-      "id": "class:src/test/java/com/lantz/mcpclient/McpClientSupportTest.java:McpClientSupportTest",
-      "type": "class",
-      "name": "McpClientSupportTest",
-      "filePath": "src/test/java/com/lantz/mcpclient/McpClientSupportTest.java",
-      "lineRange": [
-        33,
-        663
-      ],
-      "summary": "Test class validating McpClientSupport behavior using mocked McpSyncClient instances via available/unavailable factory helpers.",
-      "tags": [
-        "test",
-        "unit-test",
-        "mockito"
-      ],
-      "complexity": "complex"
-    },
-    {
-      "id": "function:src/test/java/com/lantz/mcpclient/McpClientSupportTest.java:buildToolDefinitions_paramNotInRequiredListIsOptional",
-      "type": "function",
-      "name": "buildToolDefinitions_paramNotInRequiredListIsOptional",
-      "filePath": "src/test/java/com/lantz/mcpclient/McpClientSupportTest.java",
-      "lineRange": [
-        146,
-        167
-      ],
-      "summary": "Verifies schema parameters not listed as required are marked optional.",
-      "tags": [
-        "test",
-        "json-schema",
-        "parameters"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "function:src/test/java/com/lantz/mcpclient/McpClientSupportTest.java:buildToolDefinitions_extractsArrayParameter",
-      "type": "function",
-      "name": "buildToolDefinitions_extractsArrayParameter",
-      "filePath": "src/test/java/com/lantz/mcpclient/McpClientSupportTest.java",
-      "lineRange": [
-        401,
-        422
-      ],
-      "summary": "Verifies array-typed schema properties are converted into tool parameters with item descriptions.",
-      "tags": [
-        "test",
-        "json-schema",
-        "parameters"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "function:src/test/java/com/lantz/mcpclient/McpClientSupportTest.java:buildToolDefinitions_unknownSchemaTypeReturnsEmptyDescription",
-      "type": "function",
-      "name": "buildToolDefinitions_unknownSchemaTypeReturnsEmptyDescription",
-      "filePath": "src/test/java/com/lantz/mcpclient/McpClientSupportTest.java",
-      "lineRange": [
-        455,
-        477
-      ],
-      "summary": "Verifies unknown JSON-schema types produce an empty type description.",
-      "tags": [
-        "test",
-        "json-schema",
-        "edge-case"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "function:src/test/java/com/lantz/mcpclient/McpClientSupportTest.java:deleteStaleJars_removesOnlyMatchingFiles",
-      "type": "function",
-      "name": "deleteStaleJars_removesOnlyMatchingFiles",
-      "filePath": "src/test/java/com/lantz/mcpclient/McpClientSupportTest.java",
-      "lineRange": [
-        316,
-        331
-      ],
-      "summary": "Verifies stale extracted JAR cleanup deletes only files matching the expected naming pattern.",
-      "tags": [
-        "test",
-        "cleanup",
-        "filesystem"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "function:src/test/java/com/lantz/mcpclient/McpClientSupportTest.java:toolDefinition_executorDelegatesBackToExecuteAsContent",
-      "type": "function",
-      "name": "toolDefinition_executorDelegatesBackToExecuteAsContent",
-      "filePath": "src/test/java/com/lantz/mcpclient/McpClientSupportTest.java",
-      "lineRange": [
-        488,
-        500
-      ],
-      "summary": "Verifies a built ToolDefinition's executor delegates to McpClientSupport.executeAsContent.",
-      "tags": [
-        "test",
-        "delegation",
-        "tools"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "function:src/test/java/com/lantz/mcpclient/McpClientSupportTest.java:buildToolDefinitions_nullPropertiesYieldsNoParameters",
-      "type": "function",
-      "name": "buildToolDefinitions_nullPropertiesYieldsNoParameters",
-      "filePath": "src/test/java/com/lantz/mcpclient/McpClientSupportTest.java",
-      "lineRange": [
-        526,
-        541
-      ],
-      "summary": "Verifies a schema with null properties yields an empty parameter list.",
-      "tags": [
-        "test",
-        "json-schema",
-        "edge-case"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "document:CLAUDE.md",
-      "type": "document",
-      "name": "CLAUDE.md",
-      "filePath": "CLAUDE.md",
-      "summary": "Developer guide for the mcpclient library covering build/publish commands, the 95% Jacoco coverage gate, dependency rationale (LangChain4j MCP beta versioning, owned pojo types), source layout, architecture, MCP protocol-version compatibility, bundling server JARs, configuration properties, and testing approach.",
-      "tags": [
-        "documentation",
-        "architecture",
-        "development",
-        "configuration",
-        "testing"
-      ],
-      "complexity": "complex"
-    },
-    {
-      "id": "config:build.gradle",
-      "type": "config",
-      "name": "build.gradle",
-      "filePath": "build.gradle",
-      "summary": "Gradle build for the com.lantz:mcpclient:1.0.0 Java 21 library: compileOnly Spring/SLF4J, api Jackson and langchain4j-mcp, Spotless formatting before compile, PMD analysis, Jacoco 95% line/branch coverage gate on check, Javadoc expansion, OWASP dependency check, and Maven-local publishing.",
-      "tags": [
-        "build-system",
-        "configuration",
-        "dependencies",
-        "code-quality",
-        "publishing"
-      ],
-      "complexity": "moderate",
-      "languageNotes": "Uses Groovy DSL task wiring (dependsOn, finalizedBy, mustRunAfter) to chain formatting, coverage verification, and Javadoc expansion into the standard lifecycle."
-    },
-    {
-      "id": "config:pmd-ruleset.xml",
-      "type": "config",
-      "name": "pmd-ruleset.xml",
-      "filePath": "pmd-ruleset.xml",
-      "summary": "Custom PMD 7 ruleset enabling the Java bestpractices, codestyle, design, and other categories while excluding noisy rules such as GuardLogStatement, LawOfDemeter, and LongVariable.",
-      "tags": [
-        "configuration",
-        "static-analysis",
-        "code-quality",
-        "linting"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "type": "file",
-      "name": "McpClientSupport.java",
-      "filePath": "src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "summary": "Core framework class that connects to a single external MCP server over stdio or streamable HTTP (LangChain4j), converts its tool specifications into ToolDefinition instances with auto-derived hasTool predicates, executes tool calls, and maintains HTTP connections with health checks and exponential-backoff reconnects.",
-      "tags": [
-        "service",
-        "mcp-client",
-        "transport",
-        "tool-adapter",
-        "reconnect",
-        "tested"
-      ],
-      "complexity": "complex"
-    },
-    {
-      "id": "file:src/main/java/com/lantz/mcpclient/McpHttpProperties.java",
-      "type": "file",
-      "name": "McpHttpProperties.java",
-      "filePath": "src/main/java/com/lantz/mcpclient/McpHttpProperties.java",
-      "summary": "Spring @ConfigurationProperties binding for mcp.http.servers[*] (name, url, timeout, protocol version, headers) plus the health-check interval used by ExternalMcpRegistry to connect any number of HTTP MCP servers.",
-      "tags": [
-        "config",
-        "configuration-properties",
-        "spring-boot",
-        "data-model",
-        "tested"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "file:src/main/java/com/lantz/mcpclient/ReconnectBackoff.java",
-      "type": "file",
-      "name": "ReconnectBackoff.java",
-      "filePath": "src/main/java/com/lantz/mcpclient/ReconnectBackoff.java",
-      "summary": "Non-thread-safe exponential backoff schedule for MCP reconnect attempts: 30s after the first failure, doubling per failure, capped at 15 minutes, reset on success, driven by an injectable monotonic clock.",
-      "tags": [
-        "utility",
-        "backoff",
-        "resilience",
-        "reconnect",
-        "tested"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "file:src/main/java/com/lantz/mcpclient/StaleJars.java",
-      "type": "file",
-      "name": "StaleJars.java",
-      "filePath": "src/main/java/com/lantz/mcpclient/StaleJars.java",
-      "summary": "Once-per-JVM cleanup that deletes leftover mcp-*.jar temp files from java.io.tmpdir that killed or crashed JVMs left behind after extracting bundled MCP server jars.",
-      "tags": [
-        "utility",
-        "cleanup",
-        "filesystem",
-        "startup",
-        "tested"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "file:src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java",
-      "type": "file",
-      "name": "McpClientSupportReconnectTest.java",
-      "filePath": "src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java",
-      "summary": "JUnit test suite for McpClientSupport's connection maintenance: health-check pings, client swap on failure, backoff doubling and reset, late connection, HTTP-server-down handling, ReconnectBackoff delay caps, and rootMessage cause unwrapping using a fake clock.",
-      "tags": [
-        "test",
-        "reconnect",
-        "backoff",
-        "unit-test"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "class:src/main/java/com/lantz/mcpclient/McpClientSupport.java:McpClientSupport",
-      "type": "class",
-      "name": "McpClientSupport",
-      "filePath": "src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "lineRange": [
-        82,
-        765
-      ],
-      "summary": "Final AutoCloseable class wrapping one LangChain4j McpClient; provides stdio/HTTP factories, tool discovery and execution, live status reporting, and lock-guarded reconnect logic.",
-      "tags": [
-        "service",
-        "mcp-client",
-        "lifecycle"
-      ],
-      "complexity": "complex"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:forStdio",
-      "type": "function",
-      "name": "forStdio",
-      "filePath": "src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "lineRange": [
-        156,
-        189
-      ],
-      "summary": "Static factory that launches an MCP server JAR as a subprocess via StdioMcpTransport and returns a connected support instance (no reconnect factory).",
-      "tags": [
-        "factory",
-        "stdio",
-        "subprocess"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:forHttp",
-      "type": "function",
-      "name": "forHttp",
-      "filePath": "src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "lineRange": [
-        214,
-        246
-      ],
-      "summary": "Static factory overloads that build a streamable-HTTP MCP client with optional headers and protocol version, supplying a reconnect factory so a down server can be connected later.",
-      "tags": [
-        "factory",
-        "http",
-        "transport"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:connectHttp",
-      "type": "function",
-      "name": "connectHttp",
-      "filePath": "src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "lineRange": [
-        254,
-        295
-      ],
-      "summary": "Builds and initializes a fresh StreamableHttpMcpTransport-backed DefaultMcpClient with parsed headers, timeout and protocol version.",
-      "tags": [
-        "http",
-        "transport",
-        "factory"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:buildToolDefinitions",
-      "type": "function",
-      "name": "buildToolDefinitions",
-      "filePath": "src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "lineRange": [
-        327,
-        345
-      ],
-      "summary": "Lists the server's tools and converts each ToolSpecification into a ToolDefinition.",
-      "tags": [
-        "tool-discovery",
-        "adapter"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:executeAsContent",
-      "type": "function",
-      "name": "executeAsContent",
-      "filePath": "src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "lineRange": [
-        358,
-        408
-      ],
-      "summary": "Executes a named tool with JSON arguments against the current client and returns its text content, handling errors and unavailable servers.",
-      "tags": [
-        "tool-execution",
-        "api"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:liveStatus",
-      "type": "function",
-      "name": "liveStatus",
-      "filePath": "src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "lineRange": [
-        443,
-        464
-      ],
-      "summary": "Reports a human-readable live connection status for the server, including backoff state.",
-      "tags": [
-        "status",
-        "monitoring"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:maintainConnection",
-      "type": "function",
-      "name": "maintainConnection",
-      "filePath": "src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "lineRange": [
-        489,
-        506
-      ],
-      "summary": "Periodic health-maintenance entry point: pings the client and, under a lock, reconnects with exponential backoff when unhealthy.",
-      "tags": [
-        "reconnect",
-        "health-check",
-        "resilience"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:isHealthy",
-      "type": "function",
-      "name": "isHealthy",
-      "filePath": "src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "lineRange": [
-        514,
-        524
-      ],
-      "summary": "Checks client health by pinging the server, treating exceptions as unhealthy.",
-      "tags": [
-        "health-check"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:reconnect",
-      "type": "function",
-      "name": "reconnect",
-      "filePath": "src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "lineRange": [
-        531,
-        550
-      ],
-      "summary": "Closes the broken client, builds a new one via the reconnect factory, and records success or failure in the backoff schedule.",
-      "tags": [
-        "reconnect",
-        "resilience"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:close",
-      "type": "function",
-      "name": "close",
-      "filePath": "src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "lineRange": [
-        553,
-        564
-      ],
-      "summary": "Closes the underlying MCP client and marks the server unavailable.",
-      "tags": [
-        "lifecycle",
-        "cleanup"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:parseHeaders",
-      "type": "function",
-      "name": "parseHeaders",
-      "filePath": "src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "lineRange": [
-        611,
-        631
-      ],
-      "summary": "Parses 'Name: value' header strings into an ordered map for HTTP transports.",
-      "tags": [
-        "parsing",
-        "http",
-        "utility"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:extractJar",
-      "type": "function",
-      "name": "extractJar",
-      "filePath": "src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "lineRange": [
-        648,
-        658
-      ],
-      "summary": "Copies a bundled MCP server JAR resource to a deleteOnExit temp file after triggering one-time stale-jar cleanup.",
-      "tags": [
-        "filesystem",
-        "utility"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:extractParameters",
-      "type": "function",
-      "name": "extractParameters",
-      "filePath": "src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "lineRange": [
-        687,
-        703
-      ],
-      "summary": "Converts a ToolSpecification's JSON schema properties into ToolParameter instances, preserving optionality from the required array.",
-      "tags": [
-        "schema",
-        "adapter"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:descriptionOf",
-      "type": "function",
-      "name": "descriptionOf",
-      "filePath": "src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "lineRange": [
-        713,
-        724
-      ],
-      "summary": "Extracts the description from a LangChain4j JsonSchemaElement of any supported subtype.",
-      "tags": [
-        "schema",
-        "utility"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:predicateFromName",
-      "type": "function",
-      "name": "predicateFromName",
-      "filePath": "src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "lineRange": [
-        739,
-        764
-      ],
-      "summary": "Derives a hasTool prompt predicate from significant words in a tool name, skipping common filler words.",
-      "tags": [
-        "predicate",
-        "nlp",
-        "utility"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "class:src/main/java/com/lantz/mcpclient/McpHttpProperties.java:McpHttpProperties",
-      "type": "class",
-      "name": "McpHttpProperties",
-      "filePath": "src/main/java/com/lantz/mcpclient/McpHttpProperties.java",
-      "lineRange": [
-        28,
-        197
-      ],
-      "summary": "Configuration properties holder with a list of nested Server entries (name, url, timeout, protocol version, headers) and a health-check interval defaulting to 30 seconds.",
-      "tags": [
-        "config",
-        "configuration-properties",
-        "data-model"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "class:src/main/java/com/lantz/mcpclient/ReconnectBackoff.java:ReconnectBackoff",
-      "type": "class",
-      "name": "ReconnectBackoff",
-      "filePath": "src/main/java/com/lantz/mcpclient/ReconnectBackoff.java",
-      "lineRange": [
-        12,
-        82
-      ],
-      "summary": "Tracks consecutive reconnect failures and next-attempt time, exposing isDue, recordFailure, recordSuccess and the static delayAfter schedule.",
-      "tags": [
-        "backoff",
-        "resilience",
-        "utility"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "class:src/main/java/com/lantz/mcpclient/StaleJars.java:StaleJars",
-      "type": "class",
-      "name": "StaleJars",
-      "filePath": "src/main/java/com/lantz/mcpclient/StaleJars.java",
-      "lineRange": [
-        20,
-        66
-      ],
-      "summary": "Static utility with an AtomicBoolean guard ensuring stale temp-jar deletion runs at most once per JVM.",
-      "tags": [
-        "utility",
-        "cleanup"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpclient/StaleJars.java:delete",
-      "type": "function",
-      "name": "delete",
-      "filePath": "src/main/java/com/lantz/mcpclient/StaleJars.java",
-      "lineRange": [
-        46,
-        65
-      ],
-      "summary": "Deletes mcp-*.jar files in a directory, logging rather than throwing on failure, and returns the count deleted.",
-      "tags": [
-        "filesystem",
-        "cleanup"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "class:src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java:McpClientSupportReconnectTest",
-      "type": "class",
-      "name": "McpClientSupportReconnectTest",
-      "filePath": "src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java",
-      "lineRange": [
-        20,
-        221
-      ],
-      "summary": "JUnit 5 test class using mocked McpClients and a controllable nano clock to verify reconnect and backoff behavior.",
-      "tags": [
-        "test",
-        "unit-test",
-        "mocking"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "function:src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java:failedHealthCheck_closesOldClientAndBuildsNewOne",
-      "type": "function",
-      "name": "failedHealthCheck_closesOldClientAndBuildsNewOne",
-      "filePath": "src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java",
-      "lineRange": [
-        66,
-        80
-      ],
-      "summary": "Verifies a failed ping closes the old client and swaps in a freshly built one.",
-      "tags": [
-        "test",
-        "reconnect",
-        "backoff"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "function:src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java:reconnectFailure_marksUnavailableAndBacksOff",
-      "type": "function",
-      "name": "reconnectFailure_marksUnavailableAndBacksOff",
-      "filePath": "src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java",
-      "lineRange": [
-        82,
-        104
-      ],
-      "summary": "Verifies a failed reconnect marks the server unavailable and defers retries until the backoff elapses.",
-      "tags": [
-        "test",
-        "reconnect",
-        "backoff"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "function:src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java:repeatedFailures_doubleTheBackoff",
-      "type": "function",
-      "name": "repeatedFailures_doubleTheBackoff",
-      "filePath": "src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java",
-      "lineRange": [
-        106,
-        122
-      ],
-      "summary": "Verifies consecutive reconnect failures double the backoff delay.",
-      "tags": [
-        "test",
-        "reconnect",
-        "backoff"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "function:src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java:successfulReconnect_resetsBackoff",
-      "type": "function",
-      "name": "successfulReconnect_resetsBackoff",
-      "filePath": "src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java",
-      "lineRange": [
-        124,
-        142
-      ],
-      "summary": "Verifies a successful reconnect resets the backoff schedule.",
-      "tags": [
-        "test",
-        "reconnect",
-        "backoff"
-      ],
-      "complexity": "simple"
-    }
-  ],
-  "edges": [
-    {
-      "source": "file:src/main/java/com/lantz/mcpserver/ToolExecutor.java",
-      "target": "file:src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java",
-      "type": "imports",
-      "direction": "forward",
-      "weight": 0.7
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java",
-      "target": "file:src/main/java/com/lantz/mcpserver/ToolExecutor.java",
-      "type": "imports",
-      "direction": "forward",
-      "weight": 0.7
-    },
-    {
-      "source": "file:src/test/java/com/lantz/mcpclient/McpClientSupportHttpTest.java",
-      "target": "file:src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java",
-      "type": "imports",
-      "direction": "forward",
-      "weight": 0.7
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpserver/ToolExecutor.java",
-      "target": "class:src/main/java/com/lantz/mcpserver/ToolExecutor.java:ToolExecutor",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java",
-      "target": "class:src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java:ToolDefinition",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "class:src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java:ToolDefinition",
-      "target": "function:src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java:ToolDefinition@57",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "class:src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java:ToolDefinition",
-      "target": "function:src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java:ToolDefinition@84",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "class:src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java:ToolDefinition",
-      "target": "function:src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java:of@204",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "class:src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java:ToolDefinition",
-      "target": "function:src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java:of@224",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "class:src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java:ToolDefinition",
-      "target": "function:src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java:hasTool",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "class:src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java:ToolDefinition",
-      "target": "function:src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java:executeTool",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/test/java/com/lantz/mcpclient/McpClientSupportHttpTest.java",
-      "target": "class:src/test/java/com/lantz/mcpclient/McpClientSupportHttpTest.java:McpClientSupportHttpTest",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpserver/ToolExecutor.java",
-      "target": "class:src/main/java/com/lantz/mcpserver/ToolExecutor.java:ToolExecutor",
-      "type": "exports",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java",
-      "target": "class:src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java:ToolDefinition",
-      "type": "exports",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "function:src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java:of@204",
-      "target": "function:src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java:ToolDefinition@84",
-      "type": "calls",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "function:src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java:of@224",
-      "target": "function:src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java:ToolDefinition@57",
-      "type": "calls",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "document:README.md",
-      "target": "document:TODO.md",
-      "type": "related",
-      "direction": "forward",
-      "weight": 0.5
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/McpClientAutoConfiguration.java",
-      "target": "class:src/main/java/com/lantz/mcpclient/McpClientAutoConfiguration.java:McpClientAutoConfiguration",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/McpClientAutoConfiguration.java",
-      "target": "class:src/main/java/com/lantz/mcpclient/McpClientAutoConfiguration.java:McpClientAutoConfiguration",
-      "type": "exports",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "file:src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports",
-      "target": "class:src/main/java/com/lantz/mcpclient/McpClientAutoConfiguration.java:McpClientAutoConfiguration",
-      "type": "configures",
-      "direction": "forward",
-      "weight": 0.6
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpserver/pojo/ToolParameter.java",
-      "target": "class:src/main/java/com/lantz/mcpserver/pojo/ToolParameter.java:ToolParameter",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpserver/pojo/ToolParameter.java",
-      "target": "class:src/main/java/com/lantz/mcpserver/pojo/ToolParameter.java:ToolParameter",
-      "type": "exports",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpserver/pojo/ToolParameter.java",
-      "target": "file:src/test/java/com/lantz/mcpserver/pojo/ToolDefinitionTest.java",
-      "type": "tested_by",
-      "direction": "forward",
-      "weight": 0.5
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java",
-      "target": "file:src/test/java/com/lantz/mcpserver/pojo/ToolDefinitionTest.java",
-      "type": "tested_by",
-      "direction": "forward",
-      "weight": 0.5
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpserver/ToolExecutor.java",
-      "target": "file:src/test/java/com/lantz/mcpserver/ToolExecutorTest.java",
-      "type": "tested_by",
-      "direction": "forward",
-      "weight": 0.5
-    },
-    {
-      "source": "config:gradle/wrapper/gradle-wrapper.properties",
-      "target": "file:gradlew",
-      "type": "configures",
-      "direction": "forward",
-      "weight": 0.6
-    },
-    {
-      "source": "file:gradlew",
-      "target": "file:gradle/wrapper/gradle-wrapper.jar",
-      "type": "depends_on",
-      "direction": "forward",
-      "weight": 0.6
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
-      "target": "class:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:ExternalMcpRegistry",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
-      "target": "class:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:ExternalMcpRegistry",
-      "type": "exports",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
-      "target": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:init",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
-      "target": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:init",
-      "type": "exports",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
-      "target": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:allToolDefinitions",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
-      "target": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:allToolDefinitions",
-      "type": "exports",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
-      "target": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:clients",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
-      "target": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:clients",
-      "type": "exports",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
-      "target": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:buildPromptMessage",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
-      "target": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:buildPromptMessage",
-      "type": "exports",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
-      "target": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:closeAll",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
-      "target": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:closeAll",
-      "type": "exports",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
-      "target": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:startHealthChecks",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
-      "target": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:maintainConnections",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
-      "target": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:discoverStdioClients",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
-      "target": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:connectHttpServer",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
-      "target": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:jarBaseName",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
-      "target": "file:src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java",
-      "type": "imports",
-      "direction": "forward",
-      "weight": 0.7
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
-      "target": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "type": "depends_on",
-      "direction": "forward",
-      "weight": 0.6
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
-      "target": "file:src/main/java/com/lantz/mcpclient/McpHttpProperties.java",
-      "type": "depends_on",
-      "direction": "forward",
-      "weight": 0.6
-    },
-    {
-      "source": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:discoverStdioClients",
-      "target": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "type": "calls",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:connectHttpServer",
-      "target": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "type": "calls",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
-      "target": "file:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java",
-      "type": "tested_by",
-      "direction": "forward",
-      "weight": 0.5
-    },
-    {
-      "source": "file:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java",
-      "target": "class:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java:ExternalMcpRegistryTest",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java",
-      "target": "function:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java:init_withAvailableClient_registersTools",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java",
-      "target": "function:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java:init_multipleHttpServers_connectsEachEnabledWithItsOwnTimeout",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java",
-      "target": "function:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java:init_httpServerEnabled_passesHeadersAndInheritsGlobalTimeout",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java",
-      "target": "function:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java:init_passesProtocolVersionToCreateHttpClient",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java",
-      "target": "function:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java:maintainConnections_registersToolsWhenServerFirstConnects",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java",
-      "target": "function:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java:maintainConnections_reconnectOfKnownServer_doesNotDuplicateTools",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java",
-      "target": "function:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java:startHealthChecks_startsDaemonAndCloseAllStopsIt",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java",
-      "target": "function:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java:newHttpRegistry",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java",
-      "target": "function:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java:stubNoStdio",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java",
-      "target": "file:src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java",
-      "type": "imports",
-      "direction": "forward",
-      "weight": 0.7
-    },
-    {
-      "source": "file:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java",
-      "target": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
-      "type": "depends_on",
-      "direction": "forward",
-      "weight": 0.6
-    },
-    {
-      "source": "file:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java",
-      "target": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "type": "depends_on",
-      "direction": "forward",
-      "weight": 0.6
-    },
-    {
-      "source": "file:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java",
-      "target": "file:src/main/java/com/lantz/mcpclient/McpHttpProperties.java",
-      "type": "depends_on",
-      "direction": "forward",
-      "weight": 0.6
-    },
-    {
-      "source": "file:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java",
-      "target": "file:src/main/java/com/lantz/mcpclient/McpClientAutoConfiguration.java",
-      "type": "depends_on",
-      "direction": "forward",
-      "weight": 0.6
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/McpClientAutoConfiguration.java",
-      "target": "file:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java",
-      "type": "tested_by",
-      "direction": "forward",
-      "weight": 0.5
-    },
-    {
-      "source": "file:src/test/java/com/lantz/mcpclient/McpClientSupportTest.java",
-      "target": "class:src/test/java/com/lantz/mcpclient/McpClientSupportTest.java:McpClientSupportTest",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/test/java/com/lantz/mcpclient/McpClientSupportTest.java",
-      "target": "function:src/test/java/com/lantz/mcpclient/McpClientSupportTest.java:buildToolDefinitions_paramNotInRequiredListIsOptional",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/test/java/com/lantz/mcpclient/McpClientSupportTest.java",
-      "target": "function:src/test/java/com/lantz/mcpclient/McpClientSupportTest.java:buildToolDefinitions_extractsArrayParameter",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/test/java/com/lantz/mcpclient/McpClientSupportTest.java",
-      "target": "function:src/test/java/com/lantz/mcpclient/McpClientSupportTest.java:buildToolDefinitions_unknownSchemaTypeReturnsEmptyDescription",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/test/java/com/lantz/mcpclient/McpClientSupportTest.java",
-      "target": "function:src/test/java/com/lantz/mcpclient/McpClientSupportTest.java:deleteStaleJars_removesOnlyMatchingFiles",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/test/java/com/lantz/mcpclient/McpClientSupportTest.java",
-      "target": "function:src/test/java/com/lantz/mcpclient/McpClientSupportTest.java:toolDefinition_executorDelegatesBackToExecuteAsContent",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/test/java/com/lantz/mcpclient/McpClientSupportTest.java",
-      "target": "function:src/test/java/com/lantz/mcpclient/McpClientSupportTest.java:buildToolDefinitions_nullPropertiesYieldsNoParameters",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/test/java/com/lantz/mcpclient/McpClientSupportTest.java",
-      "target": "file:src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java",
-      "type": "imports",
-      "direction": "forward",
-      "weight": 0.7
-    },
-    {
-      "source": "file:src/test/java/com/lantz/mcpclient/McpClientSupportTest.java",
-      "target": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "type": "depends_on",
-      "direction": "forward",
-      "weight": 0.6
-    },
-    {
-      "source": "file:src/test/java/com/lantz/mcpclient/McpClientSupportTest.java",
-      "target": "file:src/main/java/com/lantz/mcpclient/StaleJars.java",
-      "type": "depends_on",
-      "direction": "forward",
-      "weight": 0.6
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "target": "file:src/test/java/com/lantz/mcpclient/McpClientSupportTest.java",
-      "type": "tested_by",
-      "direction": "forward",
-      "weight": 0.5
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/StaleJars.java",
-      "target": "file:src/test/java/com/lantz/mcpclient/McpClientSupportTest.java",
-      "type": "tested_by",
-      "direction": "forward",
-      "weight": 0.5
-    },
-    {
-      "source": "config:build.gradle",
-      "target": "config:pmd-ruleset.xml",
-      "type": "depends_on",
-      "direction": "forward",
-      "weight": 0.6
-    },
-    {
-      "source": "config:build.gradle",
-      "target": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "type": "configures",
-      "direction": "forward",
-      "weight": 0.6
-    },
-    {
-      "source": "config:build.gradle",
-      "target": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
-      "type": "configures",
-      "direction": "forward",
-      "weight": 0.6
-    },
-    {
-      "source": "config:build.gradle",
-      "target": "file:src/main/java/com/lantz/mcpclient/McpClientAutoConfiguration.java",
-      "type": "configures",
-      "direction": "forward",
-      "weight": 0.6
-    },
-    {
-      "source": "config:build.gradle",
-      "target": "config:settings.gradle",
-      "type": "related",
-      "direction": "forward",
-      "weight": 0.5
-    },
-    {
-      "source": "config:pmd-ruleset.xml",
-      "target": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "type": "configures",
-      "direction": "forward",
-      "weight": 0.6
-    },
-    {
-      "source": "config:pmd-ruleset.xml",
-      "target": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
-      "type": "configures",
-      "direction": "forward",
-      "weight": 0.6
-    },
-    {
-      "source": "document:CLAUDE.md",
-      "target": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "type": "documents",
-      "direction": "forward",
-      "weight": 0.5
-    },
-    {
-      "source": "document:CLAUDE.md",
-      "target": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
-      "type": "documents",
-      "direction": "forward",
-      "weight": 0.5
-    },
-    {
-      "source": "document:CLAUDE.md",
-      "target": "file:src/main/java/com/lantz/mcpclient/McpClientAutoConfiguration.java",
-      "type": "documents",
-      "direction": "forward",
-      "weight": 0.5
-    },
-    {
-      "source": "document:CLAUDE.md",
-      "target": "file:src/main/java/com/lantz/mcpclient/McpHttpProperties.java",
-      "type": "documents",
-      "direction": "forward",
-      "weight": 0.5
-    },
-    {
-      "source": "document:CLAUDE.md",
-      "target": "file:src/main/java/com/lantz/mcpclient/StaleJars.java",
-      "type": "documents",
-      "direction": "forward",
-      "weight": 0.5
-    },
-    {
-      "source": "document:CLAUDE.md",
-      "target": "file:src/main/java/com/lantz/mcpserver/ToolExecutor.java",
-      "type": "documents",
-      "direction": "forward",
-      "weight": 0.5
-    },
-    {
-      "source": "document:CLAUDE.md",
-      "target": "file:src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java",
-      "type": "documents",
-      "direction": "forward",
-      "weight": 0.5
-    },
-    {
-      "source": "document:CLAUDE.md",
-      "target": "file:src/main/java/com/lantz/mcpserver/pojo/ToolParameter.java",
-      "type": "documents",
-      "direction": "forward",
-      "weight": 0.5
-    },
-    {
-      "source": "document:CLAUDE.md",
-      "target": "config:build.gradle",
-      "type": "documents",
-      "direction": "forward",
-      "weight": 0.5
-    },
-    {
-      "source": "document:CLAUDE.md",
-      "target": "document:TODO.md",
-      "type": "related",
-      "direction": "forward",
-      "weight": 0.5
-    },
-    {
-      "source": "document:CLAUDE.md",
-      "target": "document:README.md",
-      "type": "related",
-      "direction": "forward",
-      "weight": 0.5
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "target": "class:src/main/java/com/lantz/mcpclient/McpClientSupport.java:McpClientSupport",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "target": "class:src/main/java/com/lantz/mcpclient/McpClientSupport.java:McpClientSupport",
-      "type": "exports",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:forStdio",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:forStdio",
-      "type": "exports",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:forHttp",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:forHttp",
-      "type": "exports",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:connectHttp",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:buildToolDefinitions",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:buildToolDefinitions",
-      "type": "exports",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:executeAsContent",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:executeAsContent",
-      "type": "exports",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:liveStatus",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:liveStatus",
-      "type": "exports",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:maintainConnection",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:maintainConnection",
-      "type": "exports",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:isHealthy",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:reconnect",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:close",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:close",
-      "type": "exports",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:parseHeaders",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:extractJar",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:extractJar",
-      "type": "exports",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:extractParameters",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:descriptionOf",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:predicateFromName",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/McpHttpProperties.java",
-      "target": "class:src/main/java/com/lantz/mcpclient/McpHttpProperties.java:McpHttpProperties",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/McpHttpProperties.java",
-      "target": "class:src/main/java/com/lantz/mcpclient/McpHttpProperties.java:McpHttpProperties",
-      "type": "exports",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/ReconnectBackoff.java",
-      "target": "class:src/main/java/com/lantz/mcpclient/ReconnectBackoff.java:ReconnectBackoff",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/StaleJars.java",
-      "target": "class:src/main/java/com/lantz/mcpclient/StaleJars.java:StaleJars",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/StaleJars.java",
-      "target": "function:src/main/java/com/lantz/mcpclient/StaleJars.java:delete",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java",
-      "target": "class:src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java:McpClientSupportReconnectTest",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java",
-      "target": "function:src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java:failedHealthCheck_closesOldClientAndBuildsNewOne",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java",
-      "target": "function:src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java:reconnectFailure_marksUnavailableAndBacksOff",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java",
-      "target": "function:src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java:repeatedFailures_doubleTheBackoff",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java",
-      "target": "function:src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java:successfulReconnect_resetsBackoff",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1.0
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "target": "file:src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java",
-      "type": "imports",
-      "direction": "forward",
-      "weight": 0.7
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "target": "file:src/main/java/com/lantz/mcpserver/pojo/ToolParameter.java",
-      "type": "imports",
-      "direction": "forward",
-      "weight": 0.7
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "target": "file:src/main/java/com/lantz/mcpclient/ReconnectBackoff.java",
-      "type": "depends_on",
-      "direction": "forward",
-      "weight": 0.6
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "target": "file:src/main/java/com/lantz/mcpclient/StaleJars.java",
-      "type": "depends_on",
-      "direction": "forward",
-      "weight": 0.6
-    },
-    {
-      "source": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:extractJar",
-      "target": "class:src/main/java/com/lantz/mcpclient/StaleJars.java:StaleJars",
-      "type": "calls",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "target": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
-      "type": "related",
-      "direction": "forward",
-      "weight": 0.5
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/McpHttpProperties.java",
-      "target": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
-      "type": "configures",
-      "direction": "forward",
-      "weight": 0.6
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "target": "file:src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java",
-      "type": "tested_by",
-      "direction": "forward",
-      "weight": 0.5
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/ReconnectBackoff.java",
-      "target": "file:src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java",
-      "type": "tested_by",
-      "direction": "forward",
-      "weight": 0.5
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpclient/McpHttpProperties.java",
-      "target": "file:src/test/java/com/lantz/mcpclient/McpHttpPropertiesTest.java",
-      "type": "tested_by",
-      "direction": "forward",
-      "weight": 0.5,
-      "description": "Path-based pairing (deterministic)"
-    },
-    {
-      "source": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:buildToolDefinitions",
-      "target": "function:src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java:of@224",
-      "type": "calls",
-      "direction": "forward",
-      "weight": 0.8,
-      "description": "Builds each external tool via the 6-arg ToolDefinition.of(..., source) factory (through toToolDefinition helper)"
-    }
-  ],
-  "layers": [
-    {
-      "id": "layer:client-connection",
-      "name": "Client Connection & Registry",
-      "description": "Core runtime logic that discovers MCP server JARs on the classpath, launches or connects to each external MCP server (stdio or HTTP), aggregates their tools into a single registry, and keeps connections healthy via scheduled health checks, exponential reconnect backoff, and stale temp-JAR cleanup.",
-      "nodeIds": [
-        "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
-        "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-        "file:src/main/java/com/lantz/mcpclient/ReconnectBackoff.java",
-        "file:src/main/java/com/lantz/mcpclient/StaleJars.java"
-      ]
-    },
-    {
-      "id": "layer:config",
-      "name": "Spring Configuration",
-      "description": "Spring Boot auto-configuration and @ConfigurationProperties binding that wire ExternalMcpRegistry and its HTTP server list into any consuming Spring Boot application.",
-      "nodeIds": [
-        "file:src/main/java/com/lantz/mcpclient/McpClientAutoConfiguration.java",
-        "file:src/main/java/com/lantz/mcpclient/McpHttpProperties.java",
-        "file:src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports"
-      ]
-    },
-    {
-      "id": "layer:shared-contract",
-      "name": "Shared Tool Contract",
-      "description": "Immutable data-model and functional-interface types (ToolDefinition, ToolParameter, ToolExecutor) that define the tool representation shared transitively with the sibling com.lantz:mcpserver library.",
-      "nodeIds": [
-        "file:src/main/java/com/lantz/mcpserver/ToolExecutor.java",
-        "file:src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java",
-        "file:src/main/java/com/lantz/mcpserver/pojo/ToolParameter.java"
-      ]
-    },
-    {
-      "id": "layer:test",
-      "name": "Tests",
-      "description": "Unit and integration test suites covering the registry, client support, reconnect/backoff behavior, HTTP transport, configuration-property binding, and shared contract types, plus a test-fixture JAR for classpath-scanning tests.",
-      "nodeIds": [
-        "file:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java",
-        "file:src/test/java/com/lantz/mcpclient/McpClientSupportHttpTest.java",
-        "file:src/test/java/com/lantz/mcpclient/McpClientSupportTest.java",
-        "file:src/test/java/com/lantz/mcpclient/McpHttpPropertiesTest.java",
-        "file:src/test/java/com/lantz/mcpserver/ToolExecutorTest.java",
-        "file:src/test/java/com/lantz/mcpserver/pojo/ToolDefinitionTest.java",
-        "file:src/test/resources/mcp/dummy.jar",
-        "file:src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java"
-      ]
-    },
-    {
-      "id": "layer:documentation",
-      "name": "Documentation",
-      "description": "Project reference material for AI agents and human developers describing the library's purpose, usage, and architecture, plus an open technical-debt tracker.",
-      "nodeIds": [
-        "document:CLAUDE.md",
-        "document:README.md",
-        "document:TODO.md"
-      ]
-    },
-    {
-      "id": "layer:build-system",
-      "name": "Build System",
-      "description": "Gradle build script, wrapper scripts and binary, and static-analysis/tooling configuration governing how the library is compiled, quality-gated, and published to Maven.",
-      "nodeIds": [
-        "config:build.gradle",
-        "config:pmd-ruleset.xml",
-        "config:settings.gradle",
-        "config:gradle/wrapper/gradle-wrapper.properties",
-        "file:gradlew",
-        "file:gradlew.bat",
-        "file:gradle/wrapper/gradle-wrapper.jar"
-      ]
-    }
-  ],
-  "tour": [
-    {
-      "order": 1,
-      "title": "Project Overview",
-      "description": "mcpclient is a reusable Spring Boot library that lets an application consume tools from external MCP (Model Context Protocol) servers, complementing the sibling com.lantz:mcpserver library which serves tools. The README explains the core use case: a routing application that has its own internal tools and wants to blend in tools from out-of-process servers (weather APIs, database lookups, sandboxes) through a single catalogue. Keep the phrase 'discover, launch/connect, call, expose as ToolDefinition' in mind \u2014 it is the whole library's job description and the spine of this tour.",
-      "nodeIds": [
-        "document:README.md"
-      ]
-    },
-    {
-      "order": 2,
-      "title": "The Runtime Bootstrap: ExternalMcpRegistry",
-      "description": "ExternalMcpRegistry is the library's conceptual entry point and, per the graph's fan-in ranking, its most depended-upon class. As a Spring @Component, its @PostConstruct method scans the classpath for bundled MCP server JARs (classpath:/mcp/*.jar), launches each as a stdio subprocess, connects any configured HTTP MCP servers, and aggregates every resulting tool into one registry. @PreDestroy handles graceful shutdown of every open client, and its createStdioClient()/createHttpClient() methods are deliberately protected so tests can subclass the registry instead of spawning real processes. @PostConstruct also starts a background health-check thread (interval from mcp.http.health-check-interval-seconds) whose maintainConnections() loop asks every reconnectable client to repair itself and registers tools from HTTP servers that were down at startup.",
-      "nodeIds": [
-        "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java"
-      ],
-      "languageLesson": "Java lifecycle annotations: @PostConstruct runs after Spring finishes dependency injection, @PreDestroy runs during bean shutdown. Marking factory methods 'protected' rather than 'private' is a common Java testability pattern \u2014 it lets test subclasses override behavior without exposing the methods as public API."
-    },
-    {
-      "order": 3,
-      "title": "One Connection, Two Transports: McpClientSupport",
-      "description": "Where ExternalMcpRegistry orchestrates the fleet, McpClientSupport wraps a single connection to one external MCP server. It has the highest fan-out of any code file in the project, reflecting its role as the transport-agnostic core: forStdio() wires up LangChain4j's DefaultMcpClient over a StdioMcpTransport subprocess, while forHttp() uses LangChain4j's StreamableHttpMcpTransport with optional headers, timeout and protocol version. Both paths converge on buildToolDefinitions(), which turns the server's advertised tool specs into the same ToolDefinition objects the registry aggregates from Step 2.",
-      "nodeIds": [
-        "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java"
-      ],
-      "languageLesson": "Static factory methods (forStdio/forHttp) are a common Java alternative to public constructors \u2014 they give each construction path a descriptive name and let the class hide which concrete transport implementation is used internally."
-    },
-    {
-      "order": 4,
-      "title": "Staying Connected: Health Checks, Backoff and Stale JARs",
-      "description": "McpClientSupport.maintainConnection() is the self-healing half of a connection: a healthy client costs one ping, while a broken one is swapped for a brand-new client under a lock. Failed attempts are paced by ReconnectBackoff (30s after the first failure, doubling up to a 15-minute cap, reset on success, driven by an injectable monotonic clock so tests can fake time). StaleJars complements this on the stdio side: the first JAR extraction in a JVM deletes leftover mcp-*.jar temp files that crashed or killed JVMs left in java.io.tmpdir.",
-      "nodeIds": [
-        "file:src/main/java/com/lantz/mcpclient/ReconnectBackoff.java",
-        "file:src/main/java/com/lantz/mcpclient/StaleJars.java",
-        "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java"
-      ],
-      "languageLesson": "ReconnectBackoff takes a LongSupplier nano clock instead of calling System.nanoTime() directly, a common Java pattern for making time-dependent logic deterministic in unit tests; StaleJars uses an AtomicBoolean compareAndSet guard for thread-safe run-once initialization."
-    },
-    {
-      "order": 5,
-      "title": "Spring Auto-Configuration Wiring",
-      "description": "McpClientAutoConfiguration is how this library plugs itself into any consuming Spring Boot application without manual bean declarations. It registers ExternalMcpRegistry as a bean only if the consuming app hasn't already defined one, and enables McpHttpProperties binding. The AutoConfiguration.imports file is what actually activates it \u2014 Spring Boot 3 scans this file at startup instead of the older spring.factories mechanism.",
-      "nodeIds": [
-        "file:src/main/java/com/lantz/mcpclient/McpClientAutoConfiguration.java",
-        "file:src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports"
-      ],
-      "languageLesson": "Spring Boot 3 replaced the legacy META-INF/spring.factories file with META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports \u2014 a plain newline-separated list of fully-qualified @AutoConfiguration class names, auto-discovered on the classpath. @ConditionalOnMissingBean lets a library provide a sane default while still yielding to an app-defined bean of the same type."
-    },
-    {
-      "order": 6,
-      "title": "Configuring External HTTP Servers",
-      "description": "McpHttpProperties binds the mcp.http.servers[N] configuration block from Step 4's auto-configuration into a typed, indexed list \u2014 each entry carrying a name, url, enabled flag, timeout override, and auth headers. This is what lets a consuming application declare any number of HTTP-based MCP servers purely through application.properties, without touching Java code. ExternalMcpRegistry (Step 2) reads this bound list at startup and calls createHttpClient() for each enabled entry.",
-      "nodeIds": [
-        "file:src/main/java/com/lantz/mcpclient/McpHttpProperties.java"
-      ],
-      "languageLesson": "Spring's @ConfigurationProperties supports indexed list binding: properties like mcp.http.servers[0].name and mcp.http.servers[1].name automatically populate a List<T> field, one element per index, without any custom parsing code."
-    },
-    {
-      "order": 7,
-      "title": "The Shared Tool Contract",
-      "description": "ToolDefinition, ToolParameter, and ToolExecutor form the vocabulary every part of this library speaks in \u2014 and, per the CLAUDE.md notes, the same types are reused transitively by the sibling com.lantz:mcpserver library. ToolDefinition is an immutable POJO bundling a tool's name, description, parameter list, a keyword-derived matcher predicate, and an executor; ToolExecutor is the @FunctionalInterface that actually performs the call. Both McpClientSupport (Step 3) and ExternalMcpRegistry (Step 2) produce and consume these types, which is why they show the tightest mutual coupling of any files in the codebase.",
-      "nodeIds": [
-        "file:src/main/java/com/lantz/mcpserver/pojo/ToolDefinition.java",
-        "file:src/main/java/com/lantz/mcpserver/ToolExecutor.java",
-        "file:src/main/java/com/lantz/mcpserver/pojo/ToolParameter.java"
-      ],
-      "languageLesson": "@FunctionalInterface marks an interface with exactly one abstract method, making it a valid target for lambda expressions. Combined with immutable POJOs/records for the data side, this is a common Java pattern for representing 'data plus behavior' without full class hierarchies."
-    },
-    {
-      "order": 8,
-      "title": "The Architecture Reference: CLAUDE.md",
-      "description": "Having walked through the registry, the connection wrapper, the Spring wiring, and the shared contract, CLAUDE.md now reads as a map of territory you've already covered. It documents both ExternalMcpRegistry and McpClientSupport directly, and lays out the full call chain from McpClientAutoConfiguration down through each transport to buildToolDefinitions() in one architecture diagram. It also explains a design decision worth internalizing: mcpclient deliberately has no dependency on com.lantz:mcpserver, so the shared pojo types from Step 6 are owned here and flow outward, not the reverse.",
-      "nodeIds": [
-        "document:CLAUDE.md"
-      ]
-    },
-    {
-      "order": 9,
-      "title": "Known Technical Debt: TODO.md",
-      "description": "TODO.md documents a single open item directly tied to ExternalMcpRegistry from Step 2: the buildPromptMessage() switch statement is application-specific logic that has leaked into this general-purpose library and should move out to the consuming application instead. It's a small file, but it's a useful lens on the project's design philosophy \u2014 this library aims to stay a thin, reusable transport/aggregation layer, not accumulate business logic that belongs to whoever consumes it.",
-      "nodeIds": [
-        "document:TODO.md"
-      ]
-    },
-    {
-      "order": 10,
-      "title": "Testing Without Real Subprocesses",
-      "description": "The test suite validates every layer covered so far while deliberately avoiding real subprocesses or sockets. ExternalMcpRegistryTest exercises JAR discovery and lifecycle by subclassing the registry's protected createStdioClient()/createHttpClient() hooks from Step 2; McpClientSupportTest drives the stdio path via reflection on its package-private constructor; McpClientSupportHttpTest instead stands up a real in-process HttpServer to exercise the Streamable HTTP/SSE transport from Step 3 end-to-end; McpHttpPropertiesTest verifies the indexed-list binding from Step 5 using Spring's Binder directly. McpClientSupportReconnectTest covers the self-healing path from the health-check step, using mocked clients and a controllable nano clock to verify client swaps, backoff doubling and reset, and late connections.",
-      "nodeIds": [
-        "file:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java",
-        "file:src/test/java/com/lantz/mcpclient/McpClientSupportTest.java",
-        "file:src/test/java/com/lantz/mcpclient/McpClientSupportHttpTest.java",
-        "file:src/test/java/com/lantz/mcpclient/McpHttpPropertiesTest.java",
-        "file:src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java"
-      ],
-      "languageLesson": "Testing protected/package-private members via subclassing or reflection (ReflectionTestUtils, getDeclaredConstructor().setAccessible(true)) is a common Java pattern for unit-testing code that intentionally hides its construction details from public API consumers."
-    },
-    {
-      "order": 11,
-      "title": "Build System & Quality Gates",
-      "description": "build.gradle ties everything together: it configures mcpclient as a java-library with Spotless formatting, PMD static analysis (governed by pmd-ruleset.xml), OWASP dependency-check, and a Jacoco coverage gate that fails the build unless both line and branch coverage stay at or above 0.95 \u2014 which is exactly why Step 9's test suite is so thorough. settings.gradle names the root project, and the Gradle wrapper scripts/JAR pin the build to a specific Gradle version so every contributor builds with the same toolchain before the artifact is published as com.lantz:mcpclient to Maven.",
-      "nodeIds": [
-        "config:build.gradle",
-        "config:pmd-ruleset.xml",
-        "config:settings.gradle",
-        "config:gradle/wrapper/gradle-wrapper.properties"
-      ],
-      "languageLesson": "Gradle build scripts declare plugins, dependency configurations (api vs compileOnly vs implementation), and verification tasks like jacocoTestCoverageVerification that can gate the 'check' task \u2014 failing CI if coverage regresses, rather than just reporting it."
-    }
-  ]
+  {
+   "id": "file:gradlew.bat",
+   "type": "file",
+   "name": "gradlew.bat",
+   "filePath": "gradlew.bat",
+   "summary": "Standard Gradle wrapper launcher script for Windows that locates a Java executable via JAVA_HOME and invokes gradle-wrapper.jar with the user's arguments.",
+   "tags": [
+    "build-system",
+    "script",
+    "windows",
+    "gradle-wrapper"
+   ],
+   "complexity": "moderate",
+   "languageNotes": "Boilerplate generated by the Gradle wrapper task; unmodified from the standard Apache-licensed template."
+  },
+  {
+   "id": "config:settings.gradle",
+   "type": "config",
+   "name": "settings.gradle",
+   "filePath": "settings.gradle",
+   "summary": "Minimal Gradle settings file declaring the root project name as 'mcpclient'.",
+   "tags": [
+    "configuration",
+    "gradle",
+    "build-system"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "file:gradle/wrapper/gradle-wrapper.jar",
+   "type": "file",
+   "name": "gradle-wrapper.jar",
+   "filePath": "gradle/wrapper/gradle-wrapper.jar",
+   "summary": "Binary Gradle Wrapper bootstrap JAR that downloads and launches the pinned Gradle distribution; not human-readable source.",
+   "tags": [
+    "build-system",
+    "binary",
+    "gradle-wrapper"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "config:gradle/wrapper/gradle-wrapper.properties",
+   "type": "config",
+   "name": "gradle-wrapper.properties",
+   "filePath": "gradle/wrapper/gradle-wrapper.properties",
+   "summary": "Gradle Wrapper configuration pinning the project's build to Gradle 9.2.1 and setting distribution download locations and network timeout.",
+   "tags": [
+    "configuration",
+    "build-system",
+    "gradle-wrapper"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "file:gradlew",
+   "type": "file",
+   "name": "gradlew",
+   "filePath": "gradlew",
+   "summary": "POSIX shell launcher script for the Gradle Wrapper that locates or downloads the correct Gradle distribution and invokes it with project build tasks (build, test, publishToMavenLocal, jacocoTestReport).",
+   "tags": [
+    "build-system",
+    "entry-point",
+    "shell-script"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "file:src/main/java/com/lantz/mcpclient/McpClientAutoConfiguration.java",
+   "type": "file",
+   "name": "McpClientAutoConfiguration.java",
+   "filePath": "src/main/java/com/lantz/mcpclient/McpClientAutoConfiguration.java",
+   "summary": "Spring Boot @AutoConfiguration that registers the ExternalMcpRegistry bean (unless one already exists) and enables McpHttpProperties binding; activated automatically via META-INF/spring/...AutoConfiguration.imports when this library is on the classpath.",
+   "tags": [
+    "entry-point",
+    "config",
+    "spring-boot",
+    "autoconfiguration",
+    "tested"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "class:src/main/java/com/lantz/mcpclient/McpClientAutoConfiguration.java:McpClientAutoConfiguration",
+   "type": "class",
+   "name": "McpClientAutoConfiguration",
+   "filePath": "src/main/java/com/lantz/mcpclient/McpClientAutoConfiguration.java",
+   "lineRange": [
+    28,
+    48
+   ],
+   "summary": "Spring @AutoConfiguration class that conditionally defines the ExternalMcpRegistry bean and enables McpHttpProperties as configuration properties for the consuming application.",
+   "tags": [
+    "autoconfiguration",
+    "spring-boot",
+    "bean-factory"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "file:src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports",
+   "type": "file",
+   "name": "org.springframework.boot.autoconfigure.AutoConfiguration.imports",
+   "filePath": "src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports",
+   "summary": "Spring Boot 3 auto-configuration registration file listing McpClientAutoConfiguration as the single auto-configuration class this library contributes, enabling it to activate automatically on any consuming application's classpath.",
+   "tags": [
+    "spring-boot",
+    "autoconfiguration",
+    "entry-point"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "file:src/test/java/com/lantz/mcpclient/McpHttpPropertiesTest.java",
+   "type": "file",
+   "name": "McpHttpPropertiesTest.java",
+   "filePath": "src/test/java/com/lantz/mcpclient/McpHttpPropertiesTest.java",
+   "summary": "Unit tests for McpHttpProperties covering Spring Binder-based indexed-list binding with relaxed property names and nested headers, plus default values and null-coercion behavior of setServers/setHeaders.",
+   "tags": [
+    "test",
+    "spring-boot",
+    "configuration-properties"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "file:src/test/resources/mcp/dummy.jar",
+   "type": "file",
+   "name": "dummy.jar",
+   "filePath": "src/test/resources/mcp/dummy.jar",
+   "summary": "Minimal 22-byte ZIP end-of-central-directory-only JAR placed on the test classpath so ExternalMcpRegistry's classpath:/mcp/*.jar scanning logic can be exercised without a real MCP server JAR.",
+   "tags": [
+    "test-fixture",
+    "binary",
+    "classpath-scanning"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "config:pmd-ruleset.xml",
+   "type": "config",
+   "name": "pmd-ruleset.xml",
+   "filePath": "pmd-ruleset.xml",
+   "summary": "Custom PMD 7 ruleset enabling the Java bestpractices, codestyle, design, and other categories while excluding noisy rules such as GuardLogStatement, LawOfDemeter, and LongVariable.",
+   "tags": [
+    "configuration",
+    "static-analysis",
+    "code-quality",
+    "linting"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "file:src/main/java/com/lantz/mcpclient/McpHttpProperties.java",
+   "type": "file",
+   "name": "McpHttpProperties.java",
+   "filePath": "src/main/java/com/lantz/mcpclient/McpHttpProperties.java",
+   "summary": "Spring @ConfigurationProperties binding for mcp.http.servers[*] (name, url, timeout, protocol version, headers) plus the health-check interval used by ExternalMcpRegistry to connect any number of HTTP MCP servers.",
+   "tags": [
+    "config",
+    "configuration-properties",
+    "spring-boot",
+    "data-model",
+    "tested"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "file:src/main/java/com/lantz/mcpclient/ReconnectBackoff.java",
+   "type": "file",
+   "name": "ReconnectBackoff.java",
+   "filePath": "src/main/java/com/lantz/mcpclient/ReconnectBackoff.java",
+   "summary": "Non-thread-safe exponential backoff schedule for MCP reconnect attempts: 30s after the first failure, doubling per failure, capped at 15 minutes, reset on success, driven by an injectable monotonic clock.",
+   "tags": [
+    "utility",
+    "backoff",
+    "resilience",
+    "reconnect",
+    "tested"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "file:src/main/java/com/lantz/mcpclient/StaleJars.java",
+   "type": "file",
+   "name": "StaleJars.java",
+   "filePath": "src/main/java/com/lantz/mcpclient/StaleJars.java",
+   "summary": "Once-per-JVM cleanup that deletes leftover mcp-*.jar temp files from java.io.tmpdir that killed or crashed JVMs left behind after extracting bundled MCP server jars.",
+   "tags": [
+    "utility",
+    "cleanup",
+    "filesystem",
+    "startup",
+    "tested"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "file:src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java",
+   "type": "file",
+   "name": "McpClientSupportReconnectTest.java",
+   "filePath": "src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java",
+   "summary": "JUnit test suite for McpClientSupport's connection maintenance: health-check pings, client swap on failure, backoff doubling and reset, late connection, HTTP-server-down handling, ReconnectBackoff delay caps, and rootMessage cause unwrapping using a fake clock.",
+   "tags": [
+    "test",
+    "reconnect",
+    "backoff",
+    "unit-test"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "class:src/main/java/com/lantz/mcpclient/McpHttpProperties.java:McpHttpProperties",
+   "type": "class",
+   "name": "McpHttpProperties",
+   "filePath": "src/main/java/com/lantz/mcpclient/McpHttpProperties.java",
+   "lineRange": [
+    28,
+    197
+   ],
+   "summary": "Configuration properties holder with a list of nested Server entries (name, url, timeout, protocol version, headers) and a health-check interval defaulting to 30 seconds.",
+   "tags": [
+    "config",
+    "configuration-properties",
+    "data-model"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "class:src/main/java/com/lantz/mcpclient/ReconnectBackoff.java:ReconnectBackoff",
+   "type": "class",
+   "name": "ReconnectBackoff",
+   "filePath": "src/main/java/com/lantz/mcpclient/ReconnectBackoff.java",
+   "lineRange": [
+    12,
+    82
+   ],
+   "summary": "Tracks consecutive reconnect failures and next-attempt time, exposing isDue, recordFailure, recordSuccess and the static delayAfter schedule.",
+   "tags": [
+    "backoff",
+    "resilience",
+    "utility"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "class:src/main/java/com/lantz/mcpclient/StaleJars.java:StaleJars",
+   "type": "class",
+   "name": "StaleJars",
+   "filePath": "src/main/java/com/lantz/mcpclient/StaleJars.java",
+   "lineRange": [
+    20,
+    66
+   ],
+   "summary": "Static utility with an AtomicBoolean guard ensuring stale temp-jar deletion runs at most once per JVM.",
+   "tags": [
+    "utility",
+    "cleanup"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:src/main/java/com/lantz/mcpclient/StaleJars.java:delete",
+   "type": "function",
+   "name": "delete",
+   "filePath": "src/main/java/com/lantz/mcpclient/StaleJars.java",
+   "lineRange": [
+    46,
+    65
+   ],
+   "summary": "Deletes mcp-*.jar files in a directory, logging rather than throwing on failure, and returns the count deleted.",
+   "tags": [
+    "filesystem",
+    "cleanup"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "class:src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java:McpClientSupportReconnectTest",
+   "type": "class",
+   "name": "McpClientSupportReconnectTest",
+   "filePath": "src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java",
+   "lineRange": [
+    20,
+    221
+   ],
+   "summary": "JUnit 5 test class using mocked McpClients and a controllable nano clock to verify reconnect and backoff behavior.",
+   "tags": [
+    "test",
+    "unit-test",
+    "mocking"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java:failedHealthCheck_closesOldClientAndBuildsNewOne",
+   "type": "function",
+   "name": "failedHealthCheck_closesOldClientAndBuildsNewOne",
+   "filePath": "src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java",
+   "lineRange": [
+    66,
+    80
+   ],
+   "summary": "Verifies a failed ping closes the old client and swaps in a freshly built one.",
+   "tags": [
+    "test",
+    "reconnect",
+    "backoff"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java:reconnectFailure_marksUnavailableAndBacksOff",
+   "type": "function",
+   "name": "reconnectFailure_marksUnavailableAndBacksOff",
+   "filePath": "src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java",
+   "lineRange": [
+    82,
+    104
+   ],
+   "summary": "Verifies a failed reconnect marks the server unavailable and defers retries until the backoff elapses.",
+   "tags": [
+    "test",
+    "reconnect",
+    "backoff"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java:repeatedFailures_doubleTheBackoff",
+   "type": "function",
+   "name": "repeatedFailures_doubleTheBackoff",
+   "filePath": "src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java",
+   "lineRange": [
+    106,
+    122
+   ],
+   "summary": "Verifies consecutive reconnect failures double the backoff delay.",
+   "tags": [
+    "test",
+    "reconnect",
+    "backoff"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java:successfulReconnect_resetsBackoff",
+   "type": "function",
+   "name": "successfulReconnect_resetsBackoff",
+   "filePath": "src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java",
+   "lineRange": [
+    124,
+    142
+   ],
+   "summary": "Verifies a successful reconnect resets the backoff schedule.",
+   "tags": [
+    "test",
+    "reconnect",
+    "backoff"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "document:CLAUDE.md",
+   "type": "document",
+   "name": "CLAUDE.md",
+   "filePath": "CLAUDE.md",
+   "summary": "Developer/agent guidance for the mcpclient library covering build and publish steps, dependency notes, source layout, architecture, MCP protocol version compatibility, bundling server JARs, configuration properties, testing approach, and open items.",
+   "tags": [
+    "documentation",
+    "development",
+    "architecture",
+    "configuration"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "document:README.md",
+   "type": "document",
+   "name": "README.md",
+   "filePath": "README.md",
+   "summary": "Project overview for the mcpclient library with artifact coordinates, build/publish instructions, source layout, standalone and mcpserver-integrated usage examples, architecture description, and testing notes.",
+   "tags": [
+    "documentation",
+    "entry-point",
+    "overview",
+    "usage-guide"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "config:build.gradle",
+   "type": "config",
+   "name": "build.gradle",
+   "filePath": "build.gradle",
+   "summary": "Gradle build for the com.lantz:mcpclient 2.0.0 Java 21 library: declares Spring (compileOnly), Jackson, mcp-api and LangChain4j MCP dependencies, Spotless formatting, PMD analysis, JaCoCo 95% line/branch coverage gate, OWASP dependency check, javadoc expansion, and Maven local publishing.",
+   "tags": [
+    "build-system",
+    "configuration",
+    "gradle",
+    "code-quality",
+    "publishing"
+   ],
+   "complexity": "moderate",
+   "languageNotes": "Uses compileOnly for Spring so the consuming Spring Boot app supplies it at runtime, while api scope exposes Jackson and LangChain4j types transitively."
+  },
+  {
+   "id": "document:documentation/HISTORY.md",
+   "type": "document",
+   "name": "HISTORY.md",
+   "filePath": "documentation/HISTORY.md",
+   "summary": "Design history notes moved out of CLAUDE.md covering the switch to LangChain4j-owned stdio/HTTP transports, MCP protocol-version negotiation across langchain4j-mcp and mcpserver upgrades, and the move of the tool model to mcp-api.",
+   "tags": [
+    "documentation",
+    "history",
+    "protocol-version",
+    "architecture"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
+   "type": "file",
+   "name": "ExternalMcpRegistry.java",
+   "filePath": "src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
+   "summary": "Spring-managed registry that discovers bundled MCP server JARs (stdio) and configured HTTP servers at startup, connects them via McpClientSupport, aggregates their ToolDefinitions, and runs a background health-check thread that reconnects HTTP servers and registers newly available tools.",
+   "tags": [
+    "service",
+    "registry",
+    "lifecycle",
+    "health-check",
+    "spring",
+    "tested"
+   ],
+   "complexity": "complex",
+   "languageNotes": "Uses @PostConstruct/@PreDestroy lifecycle hooks and a daemon ScheduledExecutor for health checks; package-private factory methods are overridable seams for tests."
+  },
+  {
+   "id": "class:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:ExternalMcpRegistry",
+   "type": "class",
+   "name": "ExternalMcpRegistry",
+   "filePath": "src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
+   "lineRange": [
+    60,
+    388
+   ],
+   "summary": "Central registry of external MCP clients: owns discovery, connection, tool aggregation, prompt-message lookup, health checks and shutdown.",
+   "tags": [
+    "service",
+    "registry",
+    "lifecycle"
+   ],
+   "complexity": "complex"
+  },
+  {
+   "id": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:init",
+   "type": "function",
+   "name": "init",
+   "filePath": "src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
+   "lineRange": [
+    104,
+    122
+   ],
+   "summary": "Startup hook that discovers stdio server JARs, connects enabled HTTP servers, collects their tool definitions, and starts health checks.",
+   "tags": [
+    "lifecycle",
+    "initialization",
+    "discovery"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:allToolDefinitions",
+   "type": "function",
+   "name": "allToolDefinitions",
+   "filePath": "src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
+   "lineRange": [
+    130,
+    132
+   ],
+   "summary": "Returns an unmodifiable view of all tool definitions collected from connected external servers.",
+   "tags": [
+    "accessor",
+    "tools"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:buildPromptMessage",
+   "type": "function",
+   "name": "buildPromptMessage",
+   "filePath": "src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
+   "lineRange": [
+    160,
+    166
+   ],
+   "summary": "Returns a prompt hint message for a known tool name (e.g. weather) or null when none applies.",
+   "tags": [
+    "prompt",
+    "utility"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:closeAll",
+   "type": "function",
+   "name": "closeAll",
+   "filePath": "src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
+   "lineRange": [
+    169,
+    178
+   ],
+   "summary": "Shutdown hook that stops the health-check executor and closes every registered MCP client.",
+   "tags": [
+    "lifecycle",
+    "shutdown",
+    "cleanup"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:startHealthChecks",
+   "type": "function",
+   "name": "startHealthChecks",
+   "filePath": "src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
+   "lineRange": [
+    230,
+    244
+   ],
+   "summary": "Starts a daemon scheduled thread that periodically calls maintainConnections when reconnectable clients exist and the interval is positive.",
+   "tags": [
+    "health-check",
+    "scheduling",
+    "concurrency"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:maintainConnections",
+   "type": "function",
+   "name": "maintainConnections",
+   "filePath": "src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
+   "lineRange": [
+    250,
+    269
+   ],
+   "summary": "Health-check tick that maintains each reconnectable client connection and registers tools from servers that become available for the first time without duplication.",
+   "tags": [
+    "health-check",
+    "reconnect",
+    "tools"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:discoverStdioClients",
+   "type": "function",
+   "name": "discoverStdioClients",
+   "filePath": "src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
+   "lineRange": [
+    282,
+    329
+   ],
+   "summary": "Resolves bundled MCP server JAR resources, extracts each to a temp file, and launches stdio clients, skipping failures per JAR.",
+   "tags": [
+    "discovery",
+    "stdio",
+    "jar-extraction"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:connectHttpServer",
+   "type": "function",
+   "name": "connectHttpServer",
+   "filePath": "src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
+   "lineRange": [
+    341,
+    369
+   ],
+   "summary": "Connects one configured HTTP MCP server with its headers, timeout and protocol version, logging and skipping disabled or misconfigured entries.",
+   "tags": [
+    "http",
+    "connection",
+    "configuration"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:jarBaseName",
+   "type": "function",
+   "name": "jarBaseName",
+   "filePath": "src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
+   "lineRange": [
+    378,
+    387
+   ],
+   "summary": "Derives a server name from a JAR filename by stripping the version segment and extension.",
+   "tags": [
+    "utility",
+    "string-parsing"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "type": "file",
+   "name": "McpClientSupport.java",
+   "filePath": "src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "summary": "Core MCP client wrapper around LangChain4j DefaultMcpClient supporting stdio (extracted JAR subprocess) and Streamable HTTP transports; converts remote tools into ToolDefinitions with keyword-based relevance predicates, executes tool calls, reports live status, and reconnects with exponential backoff.",
+   "tags": [
+    "service",
+    "mcp-client",
+    "transport",
+    "adapter",
+    "reconnect",
+    "tested"
+   ],
+   "complexity": "complex",
+   "languageNotes": "Static factory methods (forStdio/forHttp) return an unavailable instance instead of throwing; an injectable nano clock drives ReconnectBackoff for deterministic tests."
+  },
+  {
+   "id": "class:src/main/java/com/lantz/mcpclient/McpClientSupport.java:McpClientSupport",
+   "type": "class",
+   "name": "McpClientSupport",
+   "filePath": "src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "lineRange": [
+    76,
+    704
+   ],
+   "summary": "Wrapper for one external MCP server connection exposing availability, tool definitions, execution, health and reconnection.",
+   "tags": [
+    "mcp-client",
+    "adapter",
+    "service"
+   ],
+   "complexity": "complex"
+  },
+  {
+   "id": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:forStdio",
+   "type": "function",
+   "name": "forStdio",
+   "filePath": "src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "lineRange": [
+    150,
+    183
+   ],
+   "summary": "Factory that launches an MCP server JAR as a java subprocess over a LangChain4j stdio transport, returning an unavailable client on failure.",
+   "tags": [
+    "factory",
+    "stdio",
+    "connection"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:forHttp",
+   "type": "function",
+   "name": "forHttp",
+   "filePath": "src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "lineRange": [
+    225,
+    240
+   ],
+   "summary": "Factory that connects to a Streamable HTTP MCP server with custom headers, timeout and protocol version, appending /mcp to the base URL when needed.",
+   "tags": [
+    "factory",
+    "http",
+    "connection"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:connectHttp",
+   "type": "function",
+   "name": "connectHttp",
+   "filePath": "src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "lineRange": [
+    248,
+    289
+   ],
+   "summary": "Builds the StreamableHttpMcpTransport and DefaultMcpClient for an HTTP server and verifies connectivity.",
+   "tags": [
+    "http",
+    "transport",
+    "connection"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:buildToolDefinitions",
+   "type": "function",
+   "name": "buildToolDefinitions",
+   "filePath": "src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "lineRange": [
+    321,
+    339
+   ],
+   "summary": "Lists the remote server tools and maps each to a ToolDefinition, returning empty on unavailability or errors.",
+   "tags": [
+    "tools",
+    "mapping",
+    "discovery"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:executeAsContent",
+   "type": "function",
+   "name": "executeAsContent",
+   "filePath": "src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "lineRange": [
+    353,
+    397
+   ],
+   "summary": "Executes a remote tool call with JSON arguments, returning text content, error-prefixed text for error results, or an error message on failure.",
+   "tags": [
+    "execution",
+    "tools",
+    "error-handling"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:liveStatus",
+   "type": "function",
+   "name": "liveStatus",
+   "filePath": "src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "lineRange": [
+    432,
+    453
+   ],
+   "summary": "Probes the server by listing tools and reports UP with tool names or DOWN with the root cause.",
+   "tags": [
+    "health-check",
+    "status",
+    "monitoring"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:maintainConnection",
+   "type": "function",
+   "name": "maintainConnection",
+   "filePath": "src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "lineRange": [
+    478,
+    495
+   ],
+   "summary": "Health-check entry point that checks liveness and reconnects HTTP clients when unhealthy, honoring exponential backoff.",
+   "tags": [
+    "reconnect",
+    "health-check",
+    "backoff"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:isHealthy",
+   "type": "function",
+   "name": "isHealthy",
+   "filePath": "src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "lineRange": [
+    503,
+    513
+   ],
+   "summary": "Returns whether the current client responds to a lightweight health probe.",
+   "tags": [
+    "health-check"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:reconnect",
+   "type": "function",
+   "name": "reconnect",
+   "filePath": "src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "lineRange": [
+    520,
+    539
+   ],
+   "summary": "Closes the old client and re-establishes the HTTP connection, updating availability and backoff state.",
+   "tags": [
+    "reconnect",
+    "http",
+    "connection"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:close",
+   "type": "function",
+   "name": "close",
+   "filePath": "src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "lineRange": [
+    542,
+    553
+   ],
+   "summary": "Closes the underlying MCP client, swallowing close exceptions.",
+   "tags": [
+    "lifecycle",
+    "cleanup"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:parseHeaders",
+   "type": "function",
+   "name": "parseHeaders",
+   "filePath": "src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "lineRange": [
+    600,
+    620
+   ],
+   "summary": "Parses \"Name: value\" header strings into a map, trimming whitespace, allowing colons in values and skipping malformed entries.",
+   "tags": [
+    "parsing",
+    "http",
+    "configuration"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:extractJar",
+   "type": "function",
+   "name": "extractJar",
+   "filePath": "src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "lineRange": [
+    637,
+    647
+   ],
+   "summary": "Copies a classpath MCP server JAR resource to a temp file, first removing stale extractions once via StaleJars.",
+   "tags": [
+    "jar-extraction",
+    "filesystem",
+    "utility"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:predicateFromName",
+   "type": "function",
+   "name": "predicateFromName",
+   "filePath": "src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "lineRange": [
+    674,
+    703
+   ],
+   "summary": "Builds a prompt-relevance predicate from a tool name by keyword-splitting, dropping skip/short words and requiring a capped majority of word-start keyword matches.",
+   "tags": [
+    "predicate",
+    "keyword-matching",
+    "relevance"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "file:src/main/java/com/lantz/mcpclient/RemoteToolSchemas.java",
+   "type": "file",
+   "name": "RemoteToolSchemas.java",
+   "filePath": "src/main/java/com/lantz/mcpclient/RemoteToolSchemas.java",
+   "summary": "Package-private utility that converts a remote tool LangChain4j ToolSpecification JSON schema into mcp-api ToolParameters, mapping schema subtypes to type names and marking non-required properties optional.",
+   "tags": [
+    "utility",
+    "schema-conversion",
+    "mapping",
+    "tools",
+    "tested"
+   ],
+   "complexity": "moderate",
+   "languageNotes": "Uses Java pattern-matching switch over sealed-like JsonSchemaElement subtypes to read descriptions."
+  },
+  {
+   "id": "class:src/main/java/com/lantz/mcpclient/RemoteToolSchemas.java:RemoteToolSchemas",
+   "type": "class",
+   "name": "RemoteToolSchemas",
+   "filePath": "src/main/java/com/lantz/mcpclient/RemoteToolSchemas.java",
+   "lineRange": [
+    18,
+    96
+   ],
+   "summary": "Static helper converting ToolSpecification parameters into ToolParameter lists.",
+   "tags": [
+    "utility",
+    "schema-conversion"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "function:src/main/java/com/lantz/mcpclient/RemoteToolSchemas.java:parameters",
+   "type": "function",
+   "name": "parameters",
+   "filePath": "src/main/java/com/lantz/mcpclient/RemoteToolSchemas.java",
+   "lineRange": [
+    37,
+    58
+   ],
+   "summary": "Extracts an unmodifiable list of ToolParameters from a ToolSpecification, honoring the schema required list for optionality.",
+   "tags": [
+    "schema-conversion",
+    "mapping"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "function:src/main/java/com/lantz/mcpclient/RemoteToolSchemas.java:descriptionOf",
+   "type": "function",
+   "name": "descriptionOf",
+   "filePath": "src/main/java/com/lantz/mcpclient/RemoteToolSchemas.java",
+   "lineRange": [
+    84,
+    95
+   ],
+   "summary": "Reads the description from a JsonSchemaElement subtype via pattern switch.",
+   "tags": [
+    "schema-conversion",
+    "utility"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "file:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java",
+   "type": "file",
+   "name": "ExternalMcpRegistryTest.java",
+   "filePath": "src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java",
+   "summary": "Unit tests for ExternalMcpRegistry covering init with stdio JARs and HTTP servers, tool registration, prompt messages, JAR name parsing, health-check thread lifecycle, reconnection tool registration, and autoconfiguration bean creation.",
+   "tags": [
+    "test",
+    "registry",
+    "health-check",
+    "mockito"
+   ],
+   "complexity": "complex"
+  },
+  {
+   "id": "class:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java:ExternalMcpRegistryTest",
+   "type": "class",
+   "name": "ExternalMcpRegistryTest",
+   "filePath": "src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java",
+   "lineRange": [
+    23,
+    586
+   ],
+   "summary": "Test suite exercising ExternalMcpRegistry with stubbed client factories and mocked McpClientSupport instances.",
+   "tags": [
+    "test",
+    "registry"
+   ],
+   "complexity": "complex"
+  },
+  {
+   "id": "function:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java:newHttpRegistry",
+   "type": "function",
+   "name": "newHttpRegistry",
+   "filePath": "src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java",
+   "lineRange": [
+    508,
+    532
+   ],
+   "summary": "Helper building a registry subclass whose HTTP client factory is stubbed and records invocations for assertions.",
+   "tags": [
+    "test",
+    "helper",
+    "fixture"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "file:src/test/java/com/lantz/mcpclient/McpClientSupportHttpTest.java",
+   "type": "file",
+   "name": "McpClientSupportHttpTest.java",
+   "filePath": "src/test/java/com/lantz/mcpclient/McpClientSupportHttpTest.java",
+   "summary": "Integration-style tests for McpClientSupport.forHttp against an embedded JDK HttpServer emulating Streamable HTTP MCP, covering URL normalization, schema parameter extraction, SSE responses, JSON-RPC errors and custom headers.",
+   "tags": [
+    "test",
+    "http",
+    "integration",
+    "mcp-client"
+   ],
+   "complexity": "complex"
+  },
+  {
+   "id": "class:src/test/java/com/lantz/mcpclient/McpClientSupportHttpTest.java:McpClientSupportHttpTest",
+   "type": "class",
+   "name": "McpClientSupportHttpTest",
+   "filePath": "src/test/java/com/lantz/mcpclient/McpClientSupportHttpTest.java",
+   "lineRange": [
+    28,
+    526
+   ],
+   "summary": "HTTP transport test suite using shared and error-producing local MCP servers.",
+   "tags": [
+    "test",
+    "http"
+   ],
+   "complexity": "complex"
+  },
+  {
+   "id": "function:src/test/java/com/lantz/mcpclient/McpClientSupportHttpTest.java:startSharedServer",
+   "type": "function",
+   "name": "startSharedServer",
+   "filePath": "src/test/java/com/lantz/mcpclient/McpClientSupportHttpTest.java",
+   "lineRange": [
+    38,
+    89
+   ],
+   "summary": "Starts a local HTTP server answering initialize, tools/list and tools/call JSON-RPC requests for the shared tests.",
+   "tags": [
+    "test",
+    "fixture",
+    "http-server"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "file:src/test/java/com/lantz/mcpclient/McpClientSupportTest.java",
+   "type": "file",
+   "name": "McpClientSupportTest.java",
+   "filePath": "src/test/java/com/lantz/mcpclient/McpClientSupportTest.java",
+   "summary": "Unit tests for McpClientSupport with mocked LangChain4j clients covering tool definition building, parameter schema mapping, execution results, live status, close, JAR extraction, stale JAR cleanup, keyword predicates and header parsing.",
+   "tags": [
+    "test",
+    "mcp-client",
+    "mockito",
+    "predicate"
+   ],
+   "complexity": "complex"
+  },
+  {
+   "id": "class:src/test/java/com/lantz/mcpclient/McpClientSupportTest.java:McpClientSupportTest",
+   "type": "class",
+   "name": "McpClientSupportTest",
+   "filePath": "src/test/java/com/lantz/mcpclient/McpClientSupportTest.java",
+   "lineRange": [
+    33,
+    674
+   ],
+   "summary": "Comprehensive unit test suite for McpClientSupport behaviors and edge cases.",
+   "tags": [
+    "test",
+    "mcp-client"
+   ],
+   "complexity": "complex"
+  },
+  {
+   "id": "file:src/test/java/com/lantz/mcpclient/RemoteToolSchemasTest.java",
+   "type": "file",
+   "name": "RemoteToolSchemasTest.java",
+   "filePath": "src/test/java/com/lantz/mcpclient/RemoteToolSchemasTest.java",
+   "summary": "Unit test verifying RemoteToolSchemas maps each remote JSON schema type to the expected ToolParameter type.",
+   "tags": [
+    "test",
+    "schema-conversion",
+    "unit-test"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "class:src/test/java/com/lantz/mcpclient/RemoteToolSchemasTest.java:RemoteToolSchemasTest",
+   "type": "class",
+   "name": "RemoteToolSchemasTest",
+   "filePath": "src/test/java/com/lantz/mcpclient/RemoteToolSchemasTest.java",
+   "lineRange": [
+    14,
+    40
+   ],
+   "summary": "Single-test suite checking parameter type mapping from a remote schema.",
+   "tags": [
+    "test",
+    "schema-conversion"
+   ],
+   "complexity": "simple"
+  }
+ ],
+ "edges": [
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/McpClientAutoConfiguration.java",
+   "target": "class:src/main/java/com/lantz/mcpclient/McpClientAutoConfiguration.java:McpClientAutoConfiguration",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/McpClientAutoConfiguration.java",
+   "target": "class:src/main/java/com/lantz/mcpclient/McpClientAutoConfiguration.java:McpClientAutoConfiguration",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports",
+   "target": "class:src/main/java/com/lantz/mcpclient/McpClientAutoConfiguration.java:McpClientAutoConfiguration",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "config:gradle/wrapper/gradle-wrapper.properties",
+   "target": "file:gradlew",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "file:gradlew",
+   "target": "file:gradle/wrapper/gradle-wrapper.jar",
+   "type": "depends_on",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/McpHttpProperties.java",
+   "target": "class:src/main/java/com/lantz/mcpclient/McpHttpProperties.java:McpHttpProperties",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/McpHttpProperties.java",
+   "target": "class:src/main/java/com/lantz/mcpclient/McpHttpProperties.java:McpHttpProperties",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/ReconnectBackoff.java",
+   "target": "class:src/main/java/com/lantz/mcpclient/ReconnectBackoff.java:ReconnectBackoff",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/StaleJars.java",
+   "target": "class:src/main/java/com/lantz/mcpclient/StaleJars.java:StaleJars",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/StaleJars.java",
+   "target": "function:src/main/java/com/lantz/mcpclient/StaleJars.java:delete",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java",
+   "target": "class:src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java:McpClientSupportReconnectTest",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java",
+   "target": "function:src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java:failedHealthCheck_closesOldClientAndBuildsNewOne",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java",
+   "target": "function:src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java:reconnectFailure_marksUnavailableAndBacksOff",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java",
+   "target": "function:src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java:repeatedFailures_doubleTheBackoff",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java",
+   "target": "function:src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java:successfulReconnect_resetsBackoff",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/ReconnectBackoff.java",
+   "target": "file:src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java",
+   "type": "tested_by",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/McpHttpProperties.java",
+   "target": "file:src/test/java/com/lantz/mcpclient/McpHttpPropertiesTest.java",
+   "type": "tested_by",
+   "direction": "forward",
+   "weight": 0.5,
+   "description": "Path-based pairing (deterministic)"
+  },
+  {
+   "source": "document:CLAUDE.md",
+   "target": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:CLAUDE.md",
+   "target": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:CLAUDE.md",
+   "target": "file:src/main/java/com/lantz/mcpclient/McpHttpProperties.java",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:CLAUDE.md",
+   "target": "file:src/main/java/com/lantz/mcpclient/ReconnectBackoff.java",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:CLAUDE.md",
+   "target": "file:src/main/java/com/lantz/mcpclient/RemoteToolSchemas.java",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:CLAUDE.md",
+   "target": "file:src/main/java/com/lantz/mcpclient/StaleJars.java",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:CLAUDE.md",
+   "target": "document:TODO.md",
+   "type": "related",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:README.md",
+   "target": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:README.md",
+   "target": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:README.md",
+   "target": "file:src/main/java/com/lantz/mcpclient/McpHttpProperties.java",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:README.md",
+   "target": "file:src/main/java/com/lantz/mcpclient/ReconnectBackoff.java",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:README.md",
+   "target": "file:src/main/java/com/lantz/mcpclient/RemoteToolSchemas.java",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:README.md",
+   "target": "file:src/main/java/com/lantz/mcpclient/StaleJars.java",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:README.md",
+   "target": "document:TODO.md",
+   "type": "related",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:CLAUDE.md",
+   "target": "document:documentation/HISTORY.md",
+   "type": "related",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:CLAUDE.md",
+   "target": "config:build.gradle",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:README.md",
+   "target": "config:build.gradle",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "config:build.gradle",
+   "target": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "config:build.gradle",
+   "target": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "config:build.gradle",
+   "target": "file:src/main/java/com/lantz/mcpclient/McpHttpProperties.java",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "config:build.gradle",
+   "target": "file:src/main/java/com/lantz/mcpclient/ReconnectBackoff.java",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "config:build.gradle",
+   "target": "file:src/main/java/com/lantz/mcpclient/RemoteToolSchemas.java",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "config:build.gradle",
+   "target": "file:src/main/java/com/lantz/mcpclient/StaleJars.java",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "config:build.gradle",
+   "target": "file:src/main/java/com/lantz/mcpclient/McpClientAutoConfiguration.java",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "config:build.gradle",
+   "target": "config:pmd-ruleset.xml",
+   "type": "depends_on",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "config:build.gradle",
+   "target": "config:settings.gradle",
+   "type": "related",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:documentation/HISTORY.md",
+   "target": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:documentation/HISTORY.md",
+   "target": "file:src/main/java/com/lantz/mcpclient/RemoteToolSchemas.java",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
+   "target": "class:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:ExternalMcpRegistry",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
+   "target": "class:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:ExternalMcpRegistry",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
+   "target": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:init",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
+   "target": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:init",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
+   "target": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:allToolDefinitions",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
+   "target": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:allToolDefinitions",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
+   "target": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:buildPromptMessage",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
+   "target": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:buildPromptMessage",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
+   "target": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:closeAll",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
+   "target": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:closeAll",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
+   "target": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:startHealthChecks",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
+   "target": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:maintainConnections",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
+   "target": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:discoverStdioClients",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
+   "target": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:connectHttpServer",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
+   "target": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:jarBaseName",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
+   "target": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "type": "depends_on",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
+   "target": "file:src/main/java/com/lantz/mcpclient/McpHttpProperties.java",
+   "type": "depends_on",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:discoverStdioClients",
+   "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:extractJar",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:discoverStdioClients",
+   "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:forStdio",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:connectHttpServer",
+   "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:forHttp",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:init",
+   "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:buildToolDefinitions",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:maintainConnections",
+   "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:maintainConnection",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java:closeAll",
+   "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:close",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "target": "class:src/main/java/com/lantz/mcpclient/McpClientSupport.java:McpClientSupport",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "target": "class:src/main/java/com/lantz/mcpclient/McpClientSupport.java:McpClientSupport",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:forStdio",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:forStdio",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:forHttp",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:forHttp",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:connectHttp",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:buildToolDefinitions",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:buildToolDefinitions",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:executeAsContent",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:executeAsContent",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:liveStatus",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:liveStatus",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:maintainConnection",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:maintainConnection",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:isHealthy",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:reconnect",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:close",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:close",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:parseHeaders",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:extractJar",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:extractJar",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:predicateFromName",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "target": "file:src/main/java/com/lantz/mcpclient/ReconnectBackoff.java",
+   "type": "depends_on",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "target": "file:src/main/java/com/lantz/mcpclient/StaleJars.java",
+   "type": "depends_on",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "target": "file:src/main/java/com/lantz/mcpclient/RemoteToolSchemas.java",
+   "type": "depends_on",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:buildToolDefinitions",
+   "target": "function:src/main/java/com/lantz/mcpclient/RemoteToolSchemas.java:parameters",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:forHttp",
+   "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:connectHttp",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:maintainConnection",
+   "target": "function:src/main/java/com/lantz/mcpclient/McpClientSupport.java:reconnect",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/RemoteToolSchemas.java",
+   "target": "class:src/main/java/com/lantz/mcpclient/RemoteToolSchemas.java:RemoteToolSchemas",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/RemoteToolSchemas.java",
+   "target": "function:src/main/java/com/lantz/mcpclient/RemoteToolSchemas.java:parameters",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/RemoteToolSchemas.java",
+   "target": "function:src/main/java/com/lantz/mcpclient/RemoteToolSchemas.java:descriptionOf",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java",
+   "target": "class:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java:ExternalMcpRegistryTest",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java",
+   "target": "function:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java:newHttpRegistry",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpclient/McpClientSupportHttpTest.java",
+   "target": "class:src/test/java/com/lantz/mcpclient/McpClientSupportHttpTest.java:McpClientSupportHttpTest",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpclient/McpClientSupportHttpTest.java",
+   "target": "function:src/test/java/com/lantz/mcpclient/McpClientSupportHttpTest.java:startSharedServer",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpclient/McpClientSupportTest.java",
+   "target": "class:src/test/java/com/lantz/mcpclient/McpClientSupportTest.java:McpClientSupportTest",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpclient/RemoteToolSchemasTest.java",
+   "target": "class:src/test/java/com/lantz/mcpclient/RemoteToolSchemasTest.java:RemoteToolSchemasTest",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
+   "target": "file:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java",
+   "type": "tested_by",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/McpClientAutoConfiguration.java",
+   "target": "file:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java",
+   "type": "tested_by",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "target": "file:src/test/java/com/lantz/mcpclient/McpClientSupportHttpTest.java",
+   "type": "tested_by",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "target": "file:src/test/java/com/lantz/mcpclient/McpClientSupportTest.java",
+   "type": "tested_by",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/StaleJars.java",
+   "target": "file:src/test/java/com/lantz/mcpclient/McpClientSupportTest.java",
+   "type": "tested_by",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/RemoteToolSchemas.java",
+   "target": "file:src/test/java/com/lantz/mcpclient/RemoteToolSchemasTest.java",
+   "type": "tested_by",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java",
+   "target": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "type": "depends_on",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java",
+   "target": "file:src/main/java/com/lantz/mcpclient/McpHttpProperties.java",
+   "type": "depends_on",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "config:pmd-ruleset.xml",
+   "target": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "config:pmd-ruleset.xml",
+   "target": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/McpHttpProperties.java",
+   "target": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/McpClientAutoConfiguration.java",
+   "target": "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
+   "type": "depends_on",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/McpClientAutoConfiguration.java",
+   "target": "file:src/main/java/com/lantz/mcpclient/McpHttpProperties.java",
+   "type": "depends_on",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java",
+   "target": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "type": "depends_on",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java",
+   "target": "file:src/main/java/com/lantz/mcpclient/ReconnectBackoff.java",
+   "type": "depends_on",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+   "target": "file:src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java",
+   "type": "tested_by",
+   "direction": "forward",
+   "weight": 0.7
+  }
+ ],
+ "layers": [
+  {
+   "id": "layer:client-connection",
+   "name": "Client Connection & Registry",
+   "description": "Core runtime logic that discovers MCP server JARs on the classpath, connects to each external MCP server over stdio or HTTP, converts remote tool schemas into ToolDefinition instances, and keeps connections healthy via health checks, exponential reconnect backoff, and stale temp-JAR cleanup.",
+   "nodeIds": [
+    "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
+    "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java",
+    "file:src/main/java/com/lantz/mcpclient/RemoteToolSchemas.java",
+    "file:src/main/java/com/lantz/mcpclient/ReconnectBackoff.java",
+    "file:src/main/java/com/lantz/mcpclient/StaleJars.java"
+   ]
+  },
+  {
+   "id": "layer:config",
+   "name": "Spring Configuration",
+   "description": "Spring Boot auto-configuration, its AutoConfiguration.imports registration, and @ConfigurationProperties binding that wire ExternalMcpRegistry and its HTTP server list into any consuming Spring Boot application.",
+   "nodeIds": [
+    "file:src/main/java/com/lantz/mcpclient/McpClientAutoConfiguration.java",
+    "file:src/main/java/com/lantz/mcpclient/McpHttpProperties.java",
+    "file:src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports"
+   ]
+  },
+  {
+   "id": "layer:test",
+   "name": "Tests",
+   "description": "JUnit/Mockito suites covering the registry, client support, reconnect/backoff behavior, HTTP transport, schema conversion, and configuration-property binding, plus a dummy JAR fixture for classpath-scanning tests.",
+   "nodeIds": [
+    "file:src/test/java/com/lantz/mcpclient/McpHttpPropertiesTest.java",
+    "file:src/test/resources/mcp/dummy.jar",
+    "file:src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java",
+    "file:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java",
+    "file:src/test/java/com/lantz/mcpclient/McpClientSupportHttpTest.java",
+    "file:src/test/java/com/lantz/mcpclient/McpClientSupportTest.java",
+    "file:src/test/java/com/lantz/mcpclient/RemoteToolSchemasTest.java"
+   ]
+  },
+  {
+   "id": "layer:documentation",
+   "name": "Documentation",
+   "description": "README, CLAUDE.md agent guide, protocol/architecture history, and the TODO technical-debt tracker describing the library's purpose, usage, and evolution.",
+   "nodeIds": [
+    "document:TODO.md",
+    "document:CLAUDE.md",
+    "document:README.md",
+    "document:documentation/HISTORY.md"
+   ]
+  },
+  {
+   "id": "layer:build-system",
+   "name": "Build System",
+   "description": "Gradle build and settings scripts, wrapper scripts and binary, and the PMD ruleset governing how the library is compiled, quality-gated, and published to Maven.",
+   "nodeIds": [
+    "config:build.gradle",
+    "config:settings.gradle",
+    "config:pmd-ruleset.xml",
+    "config:gradle/wrapper/gradle-wrapper.properties",
+    "file:gradle/wrapper/gradle-wrapper.jar",
+    "file:gradlew",
+    "file:gradlew.bat"
+   ]
+  }
+ ],
+ "tour": [
+  {
+   "order": 1,
+   "title": "Project Overview",
+   "description": "Start with the README to understand what mcpclient is: a reusable Spring Boot library that lets an application consume tools from external MCP servers, as opposed to its sibling mcpserver, which serves tools. It explains the typical use case (a router that combines internal tools with tools from out-of-process MCP servers) and introduces ExternalMcpRegistry as the component that hides discovery, connection, handshake, and shutdown. Keep in mind that the end product of everything in this tour is a List<ToolDefinition>.",
+   "nodeIds": [
+    "document:README.md"
+   ]
+  },
+  {
+   "order": 2,
+   "title": "Auto-Configuration Entry Point",
+   "description": "Because this is a library, there is no main class; Spring Boot discovers it through the AutoConfiguration.imports registration file, which names McpClientAutoConfiguration. That class registers an ExternalMcpRegistry bean only if the consuming application has not defined one, and enables binding of the HTTP server properties. Everything else in the library is reached from here.",
+   "nodeIds": [
+    "file:src/main/java/com/lantz/mcpclient/McpClientAutoConfiguration.java",
+    "file:src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports"
+   ],
+   "languageLesson": "Spring Boot 3 finds auto-configuration classes by reading META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports from every JAR on the classpath. Combined with @ConditionalOnMissingBean, this lets a library provide sensible defaults that a consuming application can override simply by declaring its own bean."
+  },
+  {
+   "order": 3,
+   "title": "Configuring HTTP Servers",
+   "description": "McpHttpProperties is the @ConfigurationProperties class bound to mcp.http.servers[*], giving each remote server a name, URL, timeout, protocol version, and headers. It is enabled by the auto-configuration from Step 2 and consumed by the registry in the next step, so it defines exactly what a consumer can configure without writing code.",
+   "nodeIds": [
+    "file:src/main/java/com/lantz/mcpclient/McpHttpProperties.java"
+   ],
+   "languageLesson": "@ConfigurationProperties uses Spring's Binder with relaxed binding, so indexed list properties like mcp.http.servers[0].url map onto a List of nested objects, and kebab-case, camelCase, or environment-variable spellings all resolve to the same field."
+  },
+  {
+   "order": 4,
+   "title": "The External MCP Registry",
+   "description": "ExternalMcpRegistry is the heart of the library's lifecycle. At startup it discovers MCP server JARs bundled on the classpath (connected via stdio) and the HTTP servers configured in Step 3, initializes each connection, collects their tools as ToolDefinition instances, periodically maintains connections, and closes everything on shutdown. It delegates the per-server protocol work to McpClientSupport, which comes next.",
+   "nodeIds": [
+    "file:src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java"
+   ]
+  },
+  {
+   "order": 5,
+   "title": "Connecting to One Server",
+   "description": "McpClientSupport wraps a LangChain4j DefaultMcpClient for a single server and is the most depended-upon file in the project. Its forStdio factory extracts a server JAR and launches it as a subprocess, while forHttp connects over Streamable HTTP; buildToolDefinitions then turns the server's tools/list result into ToolDefinitions. It also owns maintainConnection, which health-checks the server and swaps in a fresh client when it fails.",
+   "nodeIds": [
+    "file:src/main/java/com/lantz/mcpclient/McpClientSupport.java"
+   ],
+   "languageLesson": "Static factory methods such as forStdio and forHttp give one class several clearly named construction paths for different transports, which is easier to read and test than overloaded constructors."
+  },
+  {
+   "order": 6,
+   "title": "Translating Remote Tool Schemas",
+   "description": "RemoteToolSchemas is a small package-private utility that McpClientSupport uses to convert each remote tool's JSON schema (a LangChain4j ToolSpecification) into mcp-api ToolParameter types. This is the bridge between another server's protocol description and the shared tool model that any McpToolProvider can expose.",
+   "nodeIds": [
+    "file:src/main/java/com/lantz/mcpclient/RemoteToolSchemas.java"
+   ]
+  },
+  {
+   "order": 7,
+   "title": "Resilience: Backoff and Cleanup",
+   "description": "Two helpers keep McpClientSupport robust over long runtimes. ReconnectBackoff schedules reconnect attempts exponentially (30 seconds after the first failure, doubling after that) so a dead server is not hammered, and StaleJars deletes leftover mcp-*.jar temp files that crashed or killed JVMs left in the temp directory, once per JVM. Together they make the stdio extraction and reconnect logic from Step 5 safe to run indefinitely.",
+   "nodeIds": [
+    "file:src/main/java/com/lantz/mcpclient/ReconnectBackoff.java",
+    "file:src/main/java/com/lantz/mcpclient/StaleJars.java"
+   ]
+  },
+  {
+   "order": 8,
+   "title": "Build and Dependencies",
+   "description": "build.gradle defines the com.lantz:mcpclient 2.0.0 Java 21 library and explains the dependency choices from the README: Spring is compileOnly (the host app provides it), while Jackson, LangChain4j MCP, and mcp-api are api dependencies because their types appear in the public signatures you saw in Steps 4-6. It also enforces a 95% line and branch JaCoCo coverage gate and applies the custom PMD ruleset.",
+   "nodeIds": [
+    "config:build.gradle",
+    "config:settings.gradle",
+    "config:pmd-ruleset.xml"
+   ],
+   "languageLesson": "In Gradle's java-library plugin, 'api' dependencies leak onto consumers' compile classpaths because they are part of your public API, 'implementation' stays internal, and 'compileOnly' is needed only to compile because the runtime environment (here, any Spring Boot app) provides it."
+  },
+  {
+   "order": 9,
+   "title": "Testing the Registry and Client",
+   "description": "The test suites mirror the main classes. ExternalMcpRegistryTest covers startup discovery and tool registration (using the tiny dummy.jar fixture so classpath scanning has something to find), McpClientSupportTest uses mocked LangChain4j clients, and McpClientSupportHttpTest runs forHttp against an embedded JDK HttpServer emulating Streamable HTTP.",
+   "nodeIds": [
+    "file:src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java",
+    "file:src/test/java/com/lantz/mcpclient/McpClientSupportTest.java",
+    "file:src/test/java/com/lantz/mcpclient/McpClientSupportHttpTest.java",
+    "file:src/test/resources/mcp/dummy.jar"
+   ]
+  },
+  {
+   "order": 10,
+   "title": "Testing Resilience and Binding",
+   "description": "McpClientSupportReconnectTest exercises the health checks, client swapping, and backoff behavior from Step 7, while McpHttpPropertiesTest verifies the relaxed, indexed-list property binding from Step 3 and RemoteToolSchemasTest checks the schema type mapping from Step 6. These suites are what keep the strict coverage gate in build.gradle passing.",
+   "nodeIds": [
+    "file:src/test/java/com/lantz/mcpclient/McpClientSupportReconnectTest.java",
+    "file:src/test/java/com/lantz/mcpclient/McpHttpPropertiesTest.java",
+    "file:src/test/java/com/lantz/mcpclient/RemoteToolSchemasTest.java"
+   ]
+  },
+  {
+   "order": 11,
+   "title": "Design History and Open Work",
+   "description": "Finish with the project's living documentation. CLAUDE.md is the developer and agent guide to building and the source layout, HISTORY.md records why the library moved to LangChain4j-owned stdio and HTTP transports, and TODO.md tracks the one open technical-debt item: an application-specific buildPromptMessage() switch in the registry that does not belong in a generic library. Reading these after the code shows how the current design was reached and where it is headed.",
+   "nodeIds": [
+    "document:CLAUDE.md",
+    "document:documentation/HISTORY.md",
+    "document:TODO.md"
+   ]
+  }
+ ]
 }

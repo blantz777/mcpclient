@@ -40,7 +40,7 @@ tasks.named('pmdTest') { enabled = false }
 tasks.named('pmdMain') { mustRunAfter test }
 
 group = 'com.lantz'
-version = '1.0.0'
+version = '2.0.0'
 
 java {
 //    toolchain {
@@ -53,6 +53,7 @@ java {
 }
 
 repositories {
+    mavenLocal()    // com.lantz:mcp-api, when not built through ../cluster-build
     mavenCentral()
 }
 
@@ -77,6 +78,9 @@ dependencies {
 
     // Jackson is part of the public API (ArrayNode/JsonNode appear in method signatures)
     api "com.fasterxml.jackson.core:jackson-databind:${jacksonVersion}"
+
+    // Tool model shared with mcpserver (ToolDefinition, ToolParameter, ToolExecutor, ToolErrors)
+    api 'com.lantz:mcp-api:1.0.0'
 
     // LangChain4j MCP client — core of this library
     api "dev.langchain4j:langchain4j-mcp:${langchain4jVersion}"

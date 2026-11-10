@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.mockito.Mockito.*;
 
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
-import com.lantz.mcpserver.pojo.ToolDefinition;
+import com.lantz.mcp.api.ToolDefinition;
 import dev.langchain4j.agent.tool.ToolSpecification;
 import dev.langchain4j.mcp.client.McpClient;
 import dev.langchain4j.model.chat.request.json.JsonArraySchema;
@@ -541,6 +541,17 @@ class McpClientSupportTest {
   }
 
   // ── predicateFromName() ───────────────────────────────────────────────────
+
+  @Test
+  void predicateKeywordsMustStartAWord() {
+    Predicate<String> p = McpClientSupport.predicateFromName("get_weather_forecast");
+    assertThat(p.test("any forecasts for Boston?")).isTrue();
+    assertThat(p.test("Weathered paint on the deck")).isTrue();
+    assertThat(p.test("the sunweatherfeed app")).isFalse();
+    Predicate<String> draw = McpClientSupport.predicateFromName("draw_picture");
+    assertThat(draw.test("withdraw money")).isFalse();
+    assertThat(draw.test("draw a cat")).isTrue();
+  }
 
   @Test
   void predicate_matchesKeywordInPrompt() {

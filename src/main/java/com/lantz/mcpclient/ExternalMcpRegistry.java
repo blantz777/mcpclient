@@ -1,7 +1,7 @@
 package com.lantz.mcpclient;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.lantz.mcpserver.pojo.ToolDefinition;
+import com.lantz.mcp.api.ToolDefinition;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import java.io.IOException;

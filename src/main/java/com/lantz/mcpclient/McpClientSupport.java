@@ -4,8 +4,9 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
-import com.lantz.mcpserver.pojo.ToolDefinition;
-import com.lantz.mcpserver.pojo.ToolParameter;
+import com.lantz.mcp.api.ToolDefinition;
+import com.lantz.mcp.api.ToolErrors;
+import com.lantz.mcp.api.ToolParameter;
 import dev.langchain4j.agent.tool.ToolExecutionRequest;
 import dev.langchain4j.agent.tool.ToolSpecification;
 import dev.langchain4j.mcp.client.DefaultMcpClient;
@@ -13,14 +14,6 @@ import dev.langchain4j.mcp.client.McpClient;
 import dev.langchain4j.mcp.client.transport.McpTransport;
 import dev.langchain4j.mcp.client.transport.http.StreamableHttpMcpTransport;
 import dev.langchain4j.mcp.client.transport.stdio.StdioMcpTransport;
-import dev.langchain4j.model.chat.request.json.JsonArraySchema;
-import dev.langchain4j.model.chat.request.json.JsonBooleanSchema;
-import dev.langchain4j.model.chat.request.json.JsonEnumSchema;
-import dev.langchain4j.model.chat.request.json.JsonIntegerSchema;
-import dev.langchain4j.model.chat.request.json.JsonNumberSchema;
-import dev.langchain4j.model.chat.request.json.JsonObjectSchema;
-import dev.langchain4j.model.chat.request.json.JsonSchemaElement;
-import dev.langchain4j.model.chat.request.json.JsonStringSchema;
 import dev.langchain4j.service.tool.ToolExecutionResult;
 import java.io.IOException;
 import java.io.InputStream;
@@ -39,6 +32,7 @@ import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.function.LongSupplier;
 import java.util.function.Predicate;
+import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -349,7 +343,8 @@ public final class McpClientSupport implements AutoCloseable {
    * {@link ArrayNode}.
    *
    * <p>If the client is unavailable or if the call fails, an error text block is returned rather
-   * than throwing, allowing callers to return a graceful response.
+   * than throwing, allowing callers to return a graceful response. A failure's block is marked via
+   * {@link ToolErrors}, so an MCP server relaying it reports {@code isError: true}.
    *
    * @param toolName the MCP tool name to call
    * @param arguments the tool arguments as a {@link JsonNode} object
@@ -362,7 +357,12 @@ public final class McpClientSupport implements AutoCloseable {
     if (!available || current == null) {
       return factory
           .arrayNode()
-          .add(factory.objectNode().put("type", "text").put("text", name + " is unavailable."));
+          .add(
+              factory
+                  .objectNode()
+                  .put("type", "text")
+                  .put("text", name + " is unavailable.")
+                  .put(ToolErrors.FLAG, true));
     }
     try {
       final String argsJson = MAPPER.writeValueAsString(arguments);
@@ -387,23 +387,12 @@ public final class McpClientSupport implements AutoCloseable {
       }
       logMeta(toolName, executionResult);
 
-      return factory
-          .arrayNode()
-          .add(
-              factory
-                  .objectNode()
-                  .put("type", "text")
-                  .put("text", isError ? "Tool execution failed: " + text : text));
+      if (isError) return ToolErrors.errorContent("Tool execution failed: " + text);
+      return factory.arrayNode().add(factory.objectNode().put("type", "text").put("text", text));
 
     } catch (Exception e) {
       log.error("McpClientSupport[{}]: tool '{}' failed: {}", name, toolName, e.getMessage(), e);
-      return factory
-          .arrayNode()
-          .add(
-              factory
-                  .objectNode()
-                  .put("type", "text")
-                  .put("text", "Tool execution failed: " + e.getMessage()));
+      return ToolErrors.errorContent("Tool execution failed: " + e.getMessage());
     }
   }
 
@@ -660,67 +649,13 @@ public final class McpClientSupport implements AutoCloseable {
   // ── ToolDefinition construction ───────────────────────────────────────────
 
   private ToolDefinition toToolDefinition(final ToolSpecification spec) {
-    final List<ToolParameter> params = extractParameters(spec);
+    final List<ToolParameter> params = RemoteToolSchemas.parameters(spec);
     final Predicate<String> pred = predicateFromName(spec.name());
     final String desc = spec.description() != null ? spec.description() : spec.name();
     final String toolName = spec.name();
 
     return ToolDefinition.of(
         toolName, desc, params, pred, (args, key) -> executeAsContent(toolName, args), name);
-  }
-
-  /**
-   * Extracts {@link ToolParameter} instances from a {@link ToolSpecification}.
-   *
-   * <p>Uses {@link ToolSpecification#parameters()} which returns a {@link JsonObjectSchema}. Each
-   * entry in {@code properties()} is a {@link JsonSchemaElement} subtype; the description is read
-   * via a pattern switch since {@code JsonSchemaElement} itself does not declare a {@code
-   * description()} method. A property not present in {@link JsonObjectSchema#required()} is marked
-   * {@link ToolParameter#optional()} — both transports (the stdio path via langchain4j-mcp's own
-   * schema parsing, and the HTTP path via {@link McpJsonSchemaParser}) populate {@code required()}
-   * from the remote server's raw {@code inputSchema.required} array, so this reflects the external
-   * tool's real optionality rather than assuming every parameter is mandatory.
-   *
-   * @param spec the tool specification from the remote server
-   * @return an unmodifiable list of parameters; empty if the spec has no schema
-   */
-  private static List<ToolParameter> extractParameters(final ToolSpecification spec) {
-    final JsonObjectSchema schema = spec.parameters();
-    final List<ToolParameter> result;
-    if (schema == null || schema.properties() == null) {
-      result = List.of();
-    } else {
-      final List<String> required = schema.required() != null ? schema.required() : List.of();
-      final List<ToolParameter> mutable = new ArrayList<>();
-      for (final Map.Entry<String, JsonSchemaElement> entry : schema.properties().entrySet()) {
-        final String name = entry.getKey();
-        final String desc = descriptionOf(entry.getValue());
-        mutable.add(new ToolParameter(name, desc != null ? desc : "", !required.contains(name)));
-      }
-      result = List.copyOf(mutable);
-    }
-    return result;
-  }
-
-  /**
-   * Extracts the {@code description} from any {@link JsonSchemaElement} subtype. Every known
-   * concrete type exposes {@code description()}, but the interface itself does not declare the
-   * method, so a pattern switch is required.
-   *
-   * @param element a schema element from {@link JsonObjectSchema#properties()}
-   * @return the description string, or {@code null} if the type is unrecognized
-   */
-  private static String descriptionOf(final JsonSchemaElement element) {
-    return switch (element) {
-      case JsonStringSchema stringSchema -> stringSchema.description();
-      case JsonNumberSchema numberSchema -> numberSchema.description();
-      case JsonIntegerSchema integerSchema -> integerSchema.description();
-      case JsonBooleanSchema booleanSchema -> booleanSchema.description();
-      case JsonArraySchema arraySchema -> arraySchema.description();
-      case JsonEnumSchema enumSchema -> enumSchema.description();
-      case JsonObjectSchema objectSchema -> objectSchema.description();
-      default -> null;
-    };
   }
 
   /**
@@ -753,11 +688,15 @@ public final class McpClientSupport implements AutoCloseable {
       // "weather"/"forecast") keep matching on any one keyword, since either alone is a strong
       // enough signal and follow-up prompts often carry only one of the two.
       final int required = keywords.size() <= 2 ? 1 : Math.min(3, (keywords.size() + 1) / 2);
+      // A keyword must start a word ("forecasts" matches "forecast"), not sit inside one
+      // ("withdraw" must not match "draw").
+      final List<Pattern> patterns =
+          keywords.stream().map(w -> Pattern.compile("\\b" + Pattern.quote(w))).toList();
       result =
           prompt -> {
             if (prompt == null || prompt.isBlank()) return false;
             final String lower = prompt.toLowerCase(Locale.ROOT);
-            return keywords.stream().filter(lower::contains).count() >= required;
+            return patterns.stream().filter(p -> p.matcher(lower).find()).count() >= required;
           };
     }
     return result;

@@ -86,6 +86,7 @@ public class ExternalMcpRegistry {
   @Autowired(required = false)
   private McpHttpProperties httpProperties = new McpHttpProperties();
 
+  private final List<Runnable> toolsChangedListeners = new CopyOnWriteArrayList<>();
   private final List<McpClientSupport> clients = new ArrayList<>();
   // Appended to by the health-check thread when a server that was down at startup connects.
   private final List<ToolDefinition> allTools = new CopyOnWriteArrayList<>();
@@ -261,10 +262,31 @@ public class ExternalMcpRegistry {
               "ExternalMcpRegistry: [{}] now available — registered {} tool(s)",
               client.name(),
               tools.size());
+          fireToolsChanged();
         }
       } catch (RuntimeException e) {
         log.warn(
             "ExternalMcpRegistry: [{}] health check error — {}", client.name(), e.getMessage());
+      }
+    }
+  }
+
+  /**
+   * Registers a callback run after tools are added at runtime (a server that was unreachable at
+   * startup connects), so a host can rebuild what it built from {@link #allToolDefinitions()}.
+   *
+   * @param listener runs on the health-check thread; its failures are logged and ignored
+   */
+  public void addToolsChangedListener(final Runnable listener) {
+    toolsChangedListeners.add(listener);
+  }
+
+  private void fireToolsChanged() {
+    for (final Runnable listener : toolsChangedListeners) {
+      try {
+        listener.run();
+      } catch (RuntimeException e) {
+        log.warn("ExternalMcpRegistry: tools-changed listener failed — {}", e.getMessage());
       }
     }
   }

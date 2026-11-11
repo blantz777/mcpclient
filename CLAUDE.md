@@ -64,6 +64,8 @@ src/main/java/
     │                               java.io.tmpdir by killed/crashed earlier runs (StaleJars)
     │                               predicateFromName() — auto-derives hasTool keyword predicate
     │                               maintainConnection() — HTTP health check; rebuilds a broken client
+    │                               (ExternalMcpRegistry.addToolsChangedListener: told when a server
+    │                               unreachable at startup connects and its tools are registered)
     ├── ReconnectBackoff.java       backoff for maintainConnection(): 30 s, doubling, capped at 15 min
     ├── RemoteToolSchemas.java      ToolSpecification → ToolParameter list (required → optional flag)
     ├── StaleJars.java              once per JVM, deletes mcp-*.jar left in java.io.tmpdir

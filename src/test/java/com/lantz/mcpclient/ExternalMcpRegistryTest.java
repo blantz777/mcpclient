@@ -434,6 +434,12 @@ class ExternalMcpRegistryTest {
         reg, "httpProperties", httpProps(serverSpec("gh", "https://example.invalid")));
     reg.init();
     assertThat(reg.allToolDefinitions()).isEmpty();
+    final int[] changes = {0};
+    reg.addToolsChangedListener(() -> changes[0]++);
+    reg.addToolsChangedListener(
+        () -> {
+          throw new IllegalStateException("listener failed"); // logged, not propagated
+        });
 
     reg.maintainConnections();
     reg.maintainConnections(); // already registered — not added twice
@@ -441,6 +447,7 @@ class ExternalMcpRegistryTest {
     assertThat(reg.allToolDefinitions())
         .extracting(ToolDefinition::name)
         .containsExactly("search_code");
+    assertThat(changes[0]).isEqualTo(1); // told once, when the tools were added
     reg.closeAll();
   }
 

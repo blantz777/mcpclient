@@ -161,10 +161,9 @@ public class ExternalMcpRegistry {
    */
   public String buildPromptMessage(final ToolDefinition tool, final JsonNode args) {
     // TODO: application-specific switch — move this logic to the consuming application
-    return switch (tool.name()) {
-      case "get_weather_forecast" -> "Weather forecast for " + args.path("location").asText();
-      default -> null;
-    };
+    return "get_weather_forecast".equals(tool.name())
+        ? "Weather forecast for " + args.path("location").asText()
+        : null;
   }
 
   /** Closes all MCP clients and terminates their subprocesses on Spring shutdown. */

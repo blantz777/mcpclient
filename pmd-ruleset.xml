@@ -5,11 +5,20 @@
   xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0 https://pmd.sourceforge.io/ruleset_2_0_0.xsd">
   <description>Comprehensive Rules</description>
   <exclude-pattern>.*/generated/.*</exclude-pattern>
+  <!-- PMD 7.29 (2026-11, for Java 27): rules added since 7.3 are excluded to keep the 7.3 policy
+       (UnnecessaryWarningSuppression, OnDemandImport, ImplicitFunctionalInterface,
+       LocalVariableDeclarationShouldBeAtStartOfBlock, VariableDeclarationUsageDistance,
+       AvoidSynchronizedStatement); AvoidCatchingGenericException moved from design to errorprone. -->
   <rule ref="category/java/bestpractices.xml">
+    <exclude name="UnnecessaryWarningSuppression"/>
+    <exclude name="OnDemandImport"/>
+    <exclude name="ImplicitFunctionalInterface"/>
     <exclude name="GuardLogStatement"/>
     <exclude name="LooseCoupling"/>
   </rule>
   <rule ref="category/java/codestyle.xml">
+    <exclude name="LocalVariableDeclarationShouldBeAtStartOfBlock"/>
+    <exclude name="VariableDeclarationUsageDistance"/>
     <exclude name="AtLeastOneConstructor"/>
     <exclude name="LongVariable"/>
     <exclude name="CommentDefaultAccessModifier"/>
@@ -36,19 +45,21 @@
     <exclude name="AvoidThrowingRawExceptionTypes"/>
   </rule>
   <rule ref="category/java/errorprone.xml">
+    <exclude name="AvoidCatchingGenericException"/>
     <exclude name="CloseResource"/>
     <exclude name="AssignmentInOperand"/>
     <exclude name="AvoidDuplicateLiterals"/>
     <exclude name="AvoidFieldNameMatchingMethodName"/>
   </rule>
   <rule ref="category/java/multithreading.xml">
+    <exclude name="AvoidSynchronizedStatement"/>
     <exclude name="UseConcurrentHashMap"/>
     <exclude name="DoNotUseThreads"/>
     <exclude name="AvoidUsingVolatile"/>
   </rule>
   <rule ref="category/java/performance.xml"/>
   <rule ref="category/java/security.xml"/>
-  <rule ref="category/java/design.xml/UseUtilityClass">
+  <rule ref="category/java/design.xml/InstantiableUtilityClass">
     <properties>
       <property name="violationSuppressXPath"
         value="//Annotation//Name[@Image='SpringBootApplication']"/>

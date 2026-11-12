@@ -26,7 +26,7 @@ Javadoc is automatically expanded to `javadoc/` after every build.
 
 ## Key dependency notes
 
-- **Java 21 toolchain, Java 21 bytecode target** — `compileOnly` Spring, SLF4J, Jakarta
+- **Java 27 bytecode target** — `compileOnly` Spring, SLF4J, Jakarta
   annotations. These are provided at runtime by any Spring Boot application.
 - **`api` Jackson** — `jackson-databind` is part of the public API (`JsonNode` in executor
   signatures). Declared `api` so consumers get it transitively without a separate declaration.

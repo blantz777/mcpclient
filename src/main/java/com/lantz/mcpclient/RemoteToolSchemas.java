@@ -66,9 +66,9 @@ final class RemoteToolSchemas {
    */
   private static ToolParameter.Type typeOf(final JsonSchemaElement element) {
     return switch (element) {
-      case JsonIntegerSchema integerSchema -> ToolParameter.Type.INTEGER;
-      case JsonNumberSchema numberSchema -> ToolParameter.Type.NUMBER;
-      case JsonBooleanSchema booleanSchema -> ToolParameter.Type.BOOLEAN;
+      case JsonIntegerSchema _ -> ToolParameter.Type.INTEGER;
+      case JsonNumberSchema _ -> ToolParameter.Type.NUMBER;
+      case JsonBooleanSchema _ -> ToolParameter.Type.BOOLEAN;
       default -> ToolParameter.Type.STRING;
     };
   }

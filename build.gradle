@@ -60,10 +60,10 @@ repositories {
 ext {
     springVersion      = '6.2.19'
     springBootVersion  = '3.5.16'
-    jacksonVersion     = '2.21.4'
+    jacksonVersion     = '2.21.8'
     slf4jVersion       = '2.0.18'
     jakartaVersion     = '2.1.1'
-    langchain4jVersion = '1.21.0-beta31'
+    langchain4jVersion = '1.23.0-beta33'
     junitVersion       = '5.12.2'
     mockitoVersion     = '5.17.0'
 }

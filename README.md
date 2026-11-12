@@ -41,7 +41,7 @@ Javadoc is automatically expanded to `javadoc/` at the project root after every 
   Spring Boot application; not pulled into consumer POMs as transitive dependencies.
 - **`api` Jackson** — `jackson-databind` is part of the public API surface (`JsonNode`
   appears in `ToolDefinition`, `ToolExecutor`, and `ExternalMcpRegistry` signatures).
-- **`api` LangChain4j MCP** — `langchain4j-mcp:1.21.0-beta31` is declared `api` because
+- **`api` LangChain4j MCP** — `langchain4j-mcp:1.23.0-beta33` is declared `api` because
   `McpClientSupport` wraps `McpClient` and exposes its results; consumers share the same
   LangChain4j types without needing a separate declaration.
 - **`api 'com.lantz:mcp-api:1.0.0'`** — the shared tool model (`ToolDefinition`,

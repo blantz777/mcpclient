@@ -1,26 +1,26 @@
 {
   "version": "1.0.0",
-  "gitCommitHash": "f875884fbf8c16b88832ff8fe7b4fd27294be0d0",
-  "generatedAt": "2026-11-09T21:01:48.426Z",
+  "gitCommitHash": "b11f6148c7b8ab564d1105e06b368579a467f5c8",
+  "generatedAt": "2026-11-13T19:37:00.869Z",
   "files": {
     "CLAUDE.md": {
       "filePath": "CLAUDE.md",
-      "contentHash": "161c39aeedf6fe9f87f1c760643a0286fb2d9056a986114489539e72671ab1d7",
+      "contentHash": "133b184fcb598483423d235992bf0e72cf73cb02817f6db1ac60ab826d360438",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 219,
+      "totalLines": 229,
       "hasStructuralAnalysis": true
     },
     "README.md": {
       "filePath": "README.md",
-      "contentHash": "90f1bb4070072ff3e0087de8adfecd4f8b001c925ca4b3f67bc99d033297ae33",
+      "contentHash": "fccc770c608be670a1df5c4527d194dccd9cb012c2418d9eaef11999e91a3b66",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 271,
+      "totalLines": 272,
       "hasStructuralAnalysis": true
     },
     "TODO.md": {
@@ -35,7 +35,7 @@
     },
     "build.gradle": {
       "filePath": "build.gradle",
-      "contentHash": "20d887cf861ba90b4e61bb3cfce082bee512a5df8c172bdb87f51413acc1bf13",
+      "contentHash": "373f24cf5131fb5e1d1960257579755e83cf1d5234bf05267526d218e3281f6b",
       "functions": [],
       "classes": [],
       "imports": [],
@@ -55,27 +55,27 @@
     },
     "gradle/wrapper/gradle-wrapper.jar": {
       "filePath": "gradle/wrapper/gradle-wrapper.jar",
-      "contentHash": "23397ebec7143ce2ef8966e5fd817afc0f7e465d4ff9c9686608d2f72e19427c",
+      "contentHash": "757105e13c4b735e1cb96dfcdfbcd91cb6e244651205d920e6c5f61688821ec8",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 163,
+      "totalLines": 185,
       "hasStructuralAnalysis": false
     },
     "gradle/wrapper/gradle-wrapper.properties": {
       "filePath": "gradle/wrapper/gradle-wrapper.properties",
-      "contentHash": "9efd7948359a68d9c80aa8d5df1717af1415c440b59d493040d3cfbd13885383",
+      "contentHash": "ce6651f61cd5c8827ffa10f4ebc400d9363745b0de5616cc4fc8140627c6a943",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 8,
+      "totalLines": 10,
       "hasStructuralAnalysis": false
     },
     "gradlew": {
       "filePath": "gradlew",
-      "contentHash": "fb68debc1b1acf8ec55dc0d5e5495e1dedd0bd6b61f304bee61613eeb2bd9b92",
+      "contentHash": "a5a5c199ba02189ae8c46a334223371a20599d9c298ef65e7540ede4a3f72d59",
       "functions": [],
       "classes": [],
       "imports": [],
@@ -85,22 +85,22 @@
     },
     "gradlew.bat": {
       "filePath": "gradlew.bat",
-      "contentHash": "9ca26d733ada3a45f27b2151288f54e75c9f95b287d1f82ef942ec5cc2d4f006",
+      "contentHash": "f17917f8dbe61182b149273ee78090fec1197442c3f38276af907bfa5190db16",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 94,
+      "totalLines": 113,
       "hasStructuralAnalysis": false
     },
     "pmd-ruleset.xml": {
       "filePath": "pmd-ruleset.xml",
-      "contentHash": "b54b49b57804d6a4034d53a279526f5c32a96a0452c91c6df6a15a0e945ddc50",
+      "contentHash": "1942aa661f793e0c743770e45898da5feac614df7b403fd5f7b4e3a5e6522677",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 71,
+      "totalLines": 82,
       "hasStructuralAnalysis": false
     },
     "settings.gradle": {
@@ -115,7 +115,7 @@
     },
     "src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java": {
       "filePath": "src/main/java/com/lantz/mcpclient/ExternalMcpRegistry.java",
-      "contentHash": "7d5f9dc259ff3788eed083c8255070bf9afa2bcd760f5729862f34feb66d6fb7",
+      "contentHash": "ea30fa46151649ca456f3b06a9c9d77abb787c457a9b50615a99cb88d7b572fd",
       "functions": [
         {
           "name": "ExternalMcpRegistry",
@@ -128,7 +128,7 @@
           "params": [],
           "returnType": "void",
           "exported": true,
-          "lineCount": 19
+          "lineCount": 20
         },
         {
           "name": "allToolDefinitions",
@@ -152,7 +152,7 @@
           ],
           "returnType": "String",
           "exported": true,
-          "lineCount": 7
+          "lineCount": 6
         },
         {
           "name": "closeAll",
@@ -200,7 +200,23 @@
           "params": [],
           "returnType": "void",
           "exported": false,
-          "lineCount": 20
+          "lineCount": 21
+        },
+        {
+          "name": "addToolsChangedListener",
+          "params": [
+            "listener"
+          ],
+          "returnType": "void",
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "fireToolsChanged",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 9
         },
         {
           "name": "hasToolsFrom",
@@ -228,11 +244,12 @@
             "baseUrl",
             "timeout",
             "headers",
-            "protocolVersion"
+            "protocolVersion",
+            "matchAllKeywords"
           ],
           "returnType": "void",
           "exported": false,
-          "lineCount": 29
+          "lineCount": 31
         },
         {
           "name": "jarBaseName",
@@ -258,6 +275,8 @@
             "createHttpClient",
             "startHealthChecks",
             "maintainConnections",
+            "addToolsChangedListener",
+            "fireToolsChanged",
             "hasToolsFrom",
             "discoverStdioClients",
             "connectHttpServer",
@@ -268,13 +287,14 @@
             "toolTimeoutSeconds",
             "clientVersion",
             "httpProperties",
+            "toolsChangedListeners",
             "clients",
             "allTools",
             "healthChecker",
             "resourceResolver"
           ],
           "exported": true,
-          "lineCount": 329
+          "lineCount": 355
         }
       ],
       "imports": [
@@ -406,9 +426,10 @@
         "clients",
         "buildPromptMessage",
         "closeAll",
+        "addToolsChangedListener",
         "ExternalMcpRegistry"
       ],
-      "totalLines": 389,
+      "totalLines": 415,
       "hasStructuralAnalysis": true
     },
     "src/main/java/com/lantz/mcpclient/McpClientAutoConfiguration.java": {
@@ -477,7 +498,7 @@
     },
     "src/main/java/com/lantz/mcpclient/McpClientSupport.java": {
       "filePath": "src/main/java/com/lantz/mcpclient/McpClientSupport.java",
-      "contentHash": "898297d65608b915a2b48ca6db43d4cd4bb510393869e609ae9a6c9fec44a312",
+      "contentHash": "cbe50843f1f99d1de7b5fc3a1285272c34f53745aee3757f1f21b3eef3d26e02",
       "functions": [
         {
           "name": "McpClientSupport",
@@ -673,6 +694,15 @@
           "lineCount": 11
         },
         {
+          "name": "setMatchAllKeywords",
+          "params": [
+            "all"
+          ],
+          "returnType": "void",
+          "exported": true,
+          "lineCount": 3
+        },
+        {
           "name": "toToolDefinition",
           "params": [
             "spec"
@@ -688,7 +718,17 @@
           ],
           "returnType": "Predicate<String>",
           "exported": false,
-          "lineCount": 30
+          "lineCount": 3
+        },
+        {
+          "name": "predicateFromName",
+          "params": [
+            "toolName",
+            "all"
+          ],
+          "returnType": "Predicate<String>",
+          "exported": false,
+          "lineCount": 35
         }
       ],
       "classes": [
@@ -716,7 +756,9 @@
             "rootMessage",
             "parseHeaders",
             "extractJar",
+            "setMatchAllKeywords",
             "toToolDefinition",
+            "predicateFromName",
             "predicateFromName"
           ],
           "properties": [
@@ -728,10 +770,11 @@
             "reconnectLock",
             "reconnectBackoff",
             "client",
-            "available"
+            "available",
+            "matchAllKeywords"
           ],
           "exported": true,
-          "lineCount": 629
+          "lineCount": 659
         }
       ],
       "imports": [
@@ -959,14 +1002,15 @@
         "maintainConnection",
         "close",
         "extractJar",
+        "setMatchAllKeywords",
         "McpClientSupport"
       ],
-      "totalLines": 705,
+      "totalLines": 735,
       "hasStructuralAnalysis": true
     },
     "src/main/java/com/lantz/mcpclient/McpHttpProperties.java": {
       "filePath": "src/main/java/com/lantz/mcpclient/McpHttpProperties.java",
-      "contentHash": "46daadc4d12d85bae9e4977a0f64fdb6d5ff9bfbc5ebabfd2972193e8401d167",
+      "contentHash": "9349bc175df1e221930b305d7e7b6dd86a31f4d5a7db22f60c505f2e05ef9434",
       "functions": [
         {
           "name": "McpHttpProperties",
@@ -1022,7 +1066,7 @@
             "healthCheckIntervalSeconds"
           ],
           "exported": true,
-          "lineCount": 170
+          "lineCount": 201
         }
       ],
       "imports": [
@@ -1053,7 +1097,7 @@
         "setHealthCheckIntervalSeconds",
         "McpHttpProperties"
       ],
-      "totalLines": 198,
+      "totalLines": 230,
       "hasStructuralAnalysis": true
     },
     "src/main/java/com/lantz/mcpclient/ReconnectBackoff.java": {
@@ -1148,7 +1192,7 @@
     },
     "src/main/java/com/lantz/mcpclient/RemoteToolSchemas.java": {
       "filePath": "src/main/java/com/lantz/mcpclient/RemoteToolSchemas.java",
-      "contentHash": "8d4923208e3f4da34b4f6505968ff92bfa20c07aceb68ff6893462d1507164c9",
+      "contentHash": "cfb47cecc3398aac2cd0cac1438ae6b6593015f443c458f25475f0caef91e691",
       "functions": [
         {
           "name": "RemoteToolSchemas",
@@ -1386,7 +1430,7 @@
     },
     "src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java": {
       "filePath": "src/test/java/com/lantz/mcpclient/ExternalMcpRegistryTest.java",
-      "contentHash": "f19c558ec82543a5d9f96b6d5272ee9bfabd4e340ee0fd901631a5d8a51c71f6",
+      "contentHash": "0e01641c31029e13eea4f026ba4eff16681df5596c796ba53ce9aa681fd6fc50",
       "functions": [
         {
           "name": "setUp",
@@ -1564,11 +1608,18 @@
           "lineCount": 28
         },
         {
+          "name": "init_passesKeywordMatchToTheClient",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 27
+        },
+        {
           "name": "maintainConnections_registersToolsWhenServerFirstConnects",
           "params": [],
           "returnType": "void",
           "exported": false,
-          "lineCount": 21
+          "lineCount": 28
         },
         {
           "name": "maintainConnections_reconnectOfKnownServer_doesNotDuplicateTools",
@@ -1707,6 +1758,7 @@
             "init_httpServerEnabled_passesHeadersAndInheritsGlobalTimeout",
             "init_multipleHttpServers_connectsEachEnabledWithItsOwnTimeout",
             "init_passesProtocolVersionToCreateHttpClient",
+            "init_passesKeywordMatchToTheClient",
             "maintainConnections_registersToolsWhenServerFirstConnects",
             "maintainConnections_reconnectOfKnownServer_doesNotDuplicateTools",
             "maintainConnections_skipsStdioAndSwallowsErrors",
@@ -1727,7 +1779,7 @@
             "registry"
           ],
           "exported": false,
-          "lineCount": 564
+          "lineCount": 599
         }
       ],
       "imports": [
@@ -1841,7 +1893,7 @@
         }
       ],
       "exports": [],
-      "totalLines": 587,
+      "totalLines": 622,
       "hasStructuralAnalysis": true
     },
     "src/test/java/com/lantz/mcpclient/McpClientSupportHttpTest.java": {
@@ -2438,7 +2490,7 @@
     },
     "src/test/java/com/lantz/mcpclient/McpClientSupportTest.java": {
       "filePath": "src/test/java/com/lantz/mcpclient/McpClientSupportTest.java",
-      "contentHash": "859063e1822d7660348a0a2684cd06ffc9981de11b3760817516c5509eca3d99",
+      "contentHash": "8dc68e4949ef9d33bf388ca25967edb324ca210e3d3752b3ee58d952e4400549",
       "functions": [
         {
           "name": "available",
@@ -2843,6 +2895,27 @@
           "lineCount": 10
         },
         {
+          "name": "predicate_allModeRequiresEveryKeyword",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 14
+        },
+        {
+          "name": "predicate_withIsASkipWord",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 8
+        },
+        {
+          "name": "buildToolDefinitions_matchAllKeywords",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 13
+        },
+        {
           "name": "parseHeaders_nullYieldsEmptyMap",
           "params": [],
           "returnType": "void",
@@ -2938,6 +3011,9 @@
             "predicate_singleGenericKeywordInsufficientForFourKeywordName",
             "predicate_twoOfFourKeywordsSufficientForFourKeywordName",
             "predicate_majorityRequirementCapsAtThreeForLongNames",
+            "predicate_allModeRequiresEveryKeyword",
+            "predicate_withIsASkipWord",
+            "buildToolDefinitions_matchAllKeywords",
             "parseHeaders_nullYieldsEmptyMap",
             "parseHeaders_parsesNameAndValueTrimmingWhitespace",
             "parseHeaders_valueMayContainColons",
@@ -2949,7 +3025,7 @@
             "mockClient"
           ],
           "exported": false,
-          "lineCount": 642
+          "lineCount": 680
         }
       ],
       "imports": [
@@ -3123,12 +3199,12 @@
         }
       ],
       "exports": [],
-      "totalLines": 675,
+      "totalLines": 713,
       "hasStructuralAnalysis": true
     },
     "src/test/java/com/lantz/mcpclient/McpHttpPropertiesTest.java": {
       "filePath": "src/test/java/com/lantz/mcpclient/McpHttpPropertiesTest.java",
-      "contentHash": "dea619866d9d12664183783830b113b85c657b8db72ea96830582876b8dc945c",
+      "contentHash": "93f056e5a5a2b4d1475faac8f28f68d6a87e859b09303b6115f3486408c23a61",
       "functions": [
         {
           "name": "binder_bindsIndexedServerListWithRelaxedNamesAndNestedHeaders",
@@ -3173,6 +3249,13 @@
           "lineCount": 15
         },
         {
+          "name": "server_keywordMatch",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 17
+        },
+        {
           "name": "server_setHeadersNullCoercedToEmpty",
           "params": [],
           "returnType": "void",
@@ -3190,11 +3273,12 @@
             "setServers_storesList",
             "server_defaults",
             "server_settersAndGetters",
+            "server_keywordMatch",
             "server_setHeadersNullCoercedToEmpty"
           ],
           "properties": [],
           "exported": false,
-          "lineCount": 88
+          "lineCount": 106
         }
       ],
       "imports": [
@@ -3248,7 +3332,7 @@
         }
       ],
       "exports": [],
-      "totalLines": 101,
+      "totalLines": 119,
       "hasStructuralAnalysis": true
     },
     "src/test/java/com/lantz/mcpclient/RemoteToolSchemasTest.java": {

@@ -10,17 +10,18 @@ application.
 ```bash
 ./gradlew build                  # compile, test, Jacoco coverage check (LINE ≥ 0.95 AND BRANCH ≥ 0.95)
 ./gradlew jacocoTestReport       # HTML coverage → build/reports/jacoco/test/html/
-./gradlew publishToMavenLocal    # only needed to build a consumer on its own, outside cluster-build
+./gradlew publishAllPublicationsToForgejoRepository   # publish the snapshot by hand (CI does it on master)
 ```
 
 Inside the cluster, build through the composite build: `cd ~/git/ai/cluster-build && ./check-all.sh
 mcpclient` checks this library and Ai-router (its only consumer) against source. A standalone
-build resolves `com.lantz:mcp-api` from `mavenLocal()`.
+build resolves `com.lantz:mcp-api` from the Forgejo Maven registry declared in `build.gradle`
+(credentials `forgejoMavenUser` / `forgejoMavenToken` in `~/.gradle/gradle.properties`).
 
 The `check` task fails the build unless **LINE ≥ 0.95 AND BRANCH ≥ 0.95** (enforced by
 `jacocoTestCoverageVerification` in `build.gradle`).
 
-Artifact coordinates: **`com.lantz:mcpclient:2.0.0`**
+Artifact coordinates: **`com.lantz:mcpclient:2.0.1-SNAPSHOT`**
 
 Javadoc is automatically expanded to `javadoc/` after every build.
 
@@ -37,7 +38,7 @@ Javadoc is automatically expanded to `javadoc/` after every build.
   `langchain4j-bom:1.23.0` import resolves `langchain4j-mcp` to `1.23.0-beta33` internally
   (`langchain4j.beta.version` in the BOM's own POM), so this project's directly-pinned
   `langchain4jVersion` must track that beta suffix, not the bom version, when upgrading.
-- **`api 'com.lantz:mcp-api:1.0.0'`** — the shared tool model (`ToolDefinition`,
+- **`api 'com.lantz:mcp-api:1.0.1-SNAPSHOT'`** — the shared tool model (`ToolDefinition`,
   `ToolParameter`, `ToolExecutor`, `ToolErrors`, package `com.lantz.mcp.api`) lives in the
   framework-free `mcp-api` library and is re-exported as `api`. mcpclient and mcpserver are
   independent of each other; both depend on mcp-api, so a consumer using both gets one copy of
@@ -211,10 +212,11 @@ mcp.http.servers[1].headers[0]=X-API-Key: my-secret-key
 
 ## Rebuilding after changes
 
-Ai-router (`com.lantz:mcpclient:2.0.0`) is the only consumer. After a change, run
+Ai-router (`com.lantz:mcpclient:2.0.1-SNAPSHOT`) is the only consumer. After a change, run
 `cd ~/git/ai/cluster-build && ./check-all.sh mcpclient`: the composite build substitutes this
-library's source into Ai-router, so nothing needs publishing first. `./gradlew publishLibraries`
-in cluster-build refreshes `~/.m2` only for building Ai-router on its own. The tool model
+library's source into Ai-router, so nothing needs publishing first. A standalone
+Ai-router build gets the snapshot CI publishes to the Forgejo Maven registry after a passing push
+to master. The tool model
 (`ToolDefinition`, `ToolParameter`, `ToolExecutor`) is in mcp-api: `./check-all.sh mcp-api`.
 
 ## History

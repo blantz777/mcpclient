@@ -18,14 +18,14 @@ shutdown — leaving the consuming application to only care about the resulting
 ## Artifact coordinates
 
 ```
-com.lantz:mcpclient:2.0.0
+com.lantz:mcpclient:2.0.1-SNAPSHOT
 ```
 
 ## Build & publish
 
 ```bash
 ./gradlew build                  # compile, test, Jacoco coverage check (LINE ≥ 0.95 AND BRANCH ≥ 0.95)
-./gradlew publishToMavenLocal    # install com.lantz:mcpclient:2.0.0 to ~/.m2 (standalone consumers)
+./gradlew publishAllPublicationsToForgejoRepository   # publish the snapshot (CI does this on master)
 ./gradlew jacocoTestReport       # HTML coverage → build/reports/jacoco/test/html/
 ```
 
@@ -44,7 +44,7 @@ Javadoc is automatically expanded to `javadoc/` at the project root after every 
 - **`api` LangChain4j MCP** — `langchain4j-mcp:1.23.0-beta33` is declared `api` because
   `McpClientSupport` wraps `McpClient` and exposes its results; consumers share the same
   LangChain4j types without needing a separate declaration.
-- **`api 'com.lantz:mcp-api:1.0.0'`** — the shared tool model (`ToolDefinition`,
+- **`api 'com.lantz:mcp-api:1.0.1-SNAPSHOT'`** — the shared tool model (`ToolDefinition`,
   `ToolParameter`, `ToolExecutor`, `ToolErrors`, package `com.lantz.mcp.api`) comes from the
   framework-free `mcp-api` library. mcpclient and mcpserver do not depend on each other; both
   depend on mcp-api, so an application using both gets one copy of the types.
@@ -72,17 +72,28 @@ src/main/java/
 
 ## Standalone usage (without mcpserver)
 
-Add the dependency to your Spring Boot application (`mavenLocal()` when built outside
-`~/git/ai/cluster-build`):
+Add the dependency to your Spring Boot application. Outside `~/git/ai/cluster-build` it comes from
+the `ai` organization's Maven registry on Forgejo, which needs `forgejoMavenUser` and
+`forgejoMavenToken` (a Forgejo token with package scope) in `~/.gradle/gradle.properties`; without
+access, build it from source:
 
 ```groovy
 repositories {
-    mavenLocal()
+    maven {
+        // the ai organization's Maven registry on Forgejo (private: reading needs a token too)
+        url = 'http://synology.blantz.net:3000/api/packages/ai/maven'
+        allowInsecureProtocol = true
+        credentials {
+            username = providers.gradleProperty('forgejoMavenUser').orNull
+            password = providers.gradleProperty('forgejoMavenToken').orNull
+        }
+        content { includeGroup 'com.lantz' }
+    }
     mavenCentral()
 }
 
 dependencies {
-    implementation 'com.lantz:mcpclient:2.0.0'
+    implementation 'com.lantz:mcpclient:2.0.1-SNAPSHOT'
 }
 ```
 
@@ -175,8 +186,8 @@ external ones:
 
 ```groovy
 dependencies {
-    implementation 'com.lantz:mcpserver:2.1.0'
-    implementation 'com.lantz:mcpclient:2.0.0'
+    implementation 'com.lantz:mcpserver:2.1.1-SNAPSHOT'
+    implementation 'com.lantz:mcpclient:2.0.1-SNAPSHOT'
 }
 ```
 

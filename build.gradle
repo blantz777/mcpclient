@@ -40,7 +40,7 @@ tasks.named('pmdTest') { enabled = false }
 tasks.named('pmdMain') { mustRunAfter test }
 
 group = 'com.lantz'
-version = '2.0.0'
+version = '2.0.1-SNAPSHOT'
 
 java {
 //    toolchain {
@@ -53,8 +53,24 @@ java {
 }
 
 repositories {
-    mavenLocal()    // com.lantz:mcp-api, when not built through ../cluster-build
+    maven {
+        // com.lantz:* snapshots: the ai organization's Maven registry on Forgejo (plain HTTP, LAN).
+        // Credentials in ~/.gradle/gradle.properties: forgejoMavenUser, forgejoMavenToken.
+        name = 'forgejo'
+        url = 'http://synology.blantz.net:3000/api/packages/ai/maven'
+        allowInsecureProtocol = true
+        credentials {
+            username = providers.gradleProperty('forgejoMavenUser').orNull
+            password = providers.gradleProperty('forgejoMavenToken').orNull
+        }
+        content { includeGroup 'com.lantz' }
+    }
     mavenCentral()
+}
+
+// com.lantz:* are snapshots: check the registry on every build instead of caching for 24 h.
+configurations.configureEach {
+    resolutionStrategy.cacheChangingModulesFor 0, 'seconds'
 }
 
 ext {
@@ -80,7 +96,7 @@ dependencies {
     api "com.fasterxml.jackson.core:jackson-databind:${jacksonVersion}"
 
     // Tool model shared with mcpserver (ToolDefinition, ToolParameter, ToolExecutor, ToolErrors)
-    api 'com.lantz:mcp-api:1.0.0'
+    api 'com.lantz:mcp-api:1.0.1-SNAPSHOT'
 
     // LangChain4j MCP client — core of this library
     api "dev.langchain4j:langchain4j-mcp:${langchain4jVersion}"
@@ -151,6 +167,17 @@ publishing {
         }
     }
     repositories {
-        mavenLocal()
+        maven {
+            // com.lantz:* snapshots: the ai organization's Maven registry on Forgejo (plain HTTP, LAN).
+            // Credentials in ~/.gradle/gradle.properties: forgejoMavenUser, forgejoMavenToken.
+            name = 'forgejo'
+            url = 'http://synology.blantz.net:3000/api/packages/ai/maven'
+            allowInsecureProtocol = true
+            credentials {
+                username = providers.gradleProperty('forgejoMavenUser').orNull
+                password = providers.gradleProperty('forgejoMavenToken').orNull
+            }
+            content { includeGroup 'com.lantz' }
+        }
     }
 }

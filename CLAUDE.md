@@ -174,7 +174,7 @@ suffix: `weather-server-1.0.0.jar` → `weather-server`.
 | `mcp.http.servers[N].timeout-seconds` | _(inherits tool-timeout-seconds)_ | Per-tool-call timeout override |
 | `mcp.http.servers[N].protocol-version` | _(auto-detect)_ | Pin the MCP protocol version, e.g. `2025-11-25` |
 | `mcp.http.servers[N].keyword-match` | `any` | `all`: a tool matches a prompt only when it contains every significant word of the tool name |
-| `mcp.http.health-check-interval-seconds` | `30` | How often each HTTP connection is checked and rebuilt if broken; `0` disables |
+| `mcp.http.health-check-interval-seconds` | `30` | How often each HTTP connection is checked and rebuilt if broken, and its tools listed again (replaced, with the tools-changed listeners told, when they differ; Ai-router#7); `0` disables |
 | `mcp.http.servers[N].headers[M]` | _(empty)_ | `Name: Value` auth headers sent on every request (e.g. `X-API-Key: secret`, `Authorization: Bearer <token>`). Blank/malformed entries ignored |
 
 Any number of HTTP MCP servers can be configured by index. Example:

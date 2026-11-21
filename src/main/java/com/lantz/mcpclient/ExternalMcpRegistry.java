@@ -246,7 +246,10 @@ public class ExternalMcpRegistry {
 
   /**
    * Runs one health-check pass over all reconnectable clients. Registers a server's tools the first
-   * time it connects if it was unavailable at startup. Never throws, so the schedule keeps running.
+   * time it connects if it was unavailable at startup, and lists a connected server's tools again,
+   * replacing them when they changed: a server that restarts with a new tool keeps its session (the
+   * server recovers it), so it never looks reconnected (Ai-router#7). A listing that fails or comes
+   * back empty leaves the known tools. Never throws, so the schedule keeps running.
    */
   void maintainConnections() {
     for (final McpClientSupport client : clients) {
@@ -254,7 +257,8 @@ public class ExternalMcpRegistry {
         continue;
       }
       try {
-        if (client.maintainConnection() && !hasToolsFrom(client)) {
+        final boolean reconnected = client.maintainConnection();
+        if (reconnected && !hasToolsFrom(client)) {
           final List<ToolDefinition> tools = client.buildToolDefinitions();
           allTools.addAll(tools);
           log.info(
@@ -262,6 +266,8 @@ public class ExternalMcpRegistry {
               client.name(),
               tools.size());
           fireToolsChanged();
+        } else if (client.isAvailable() && hasToolsFrom(client)) {
+          relist(client);
         }
       } catch (RuntimeException e) {
         log.warn(
@@ -288,6 +294,32 @@ public class ExternalMcpRegistry {
         log.warn("ExternalMcpRegistry: tools-changed listener failed — {}", e.getMessage());
       }
     }
+  }
+
+  // A connected server's tools listed again; replaced (and listeners told) when they changed.
+  private void relist(final McpClientSupport client) {
+    final List<ToolDefinition> fresh = client.buildToolDefinitions();
+    final List<ToolDefinition> known =
+        allTools.stream().filter(t -> client.name().equals(t.source())).toList();
+    if (fresh.isEmpty() || signature(fresh).equals(signature(known))) {
+      return;
+    }
+    allTools.removeAll(known);
+    allTools.addAll(fresh);
+    log.info(
+        "ExternalMcpRegistry: [{}] tools changed — now {} tool(s): {}",
+        client.name(),
+        fresh.size(),
+        fresh.stream().map(ToolDefinition::name).toList());
+    fireToolsChanged();
+  }
+
+  // What tells two tool lists apart: each tool's name, description and parameters, in name order.
+  private static List<String> signature(final List<ToolDefinition> tools) {
+    return tools.stream()
+        .map(t -> t.name() + "\u0000" + t.description() + "\u0000" + t.parameters())
+        .sorted()
+        .toList();
   }
 
   private boolean hasToolsFrom(final McpClientSupport client) {

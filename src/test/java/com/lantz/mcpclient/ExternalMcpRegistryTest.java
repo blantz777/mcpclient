@@ -452,6 +452,43 @@ class ExternalMcpRegistryTest {
   }
 
   @Test
+  void maintainConnections_aConnectedServersNewToolIsPickedUp() throws Exception {
+    // Ai-router#7: git-agent restarted with a new tool, but its session was recovered, so the
+    // router never saw a reconnect and kept the old list.
+    McpClient server = mock(McpClient.class);
+    when(server.listTools())
+        .thenReturn(
+            List.of(ToolSpecification.builder().name("search_code").description("d").build()))
+        .thenReturn(
+            List.of(ToolSpecification.builder().name("search_code").description("d").build()))
+        .thenReturn(
+            List.of(
+                ToolSpecification.builder().name("search_code").description("d").build(),
+                ToolSpecification.builder().name("revise_pr").description("r").build()))
+        .thenThrow(new RuntimeException("listing failed"));
+    McpClientSupport client = reconnectable("ga", server, true, () -> server);
+    ExternalMcpRegistry reg = newHttpRegistry((name, url, timeout, headers) -> client);
+    McpHttpProperties props = httpProps(serverSpec("ga", "https://example.invalid"));
+    props.setHealthCheckIntervalSeconds(0);
+    ReflectionTestUtils.setField(reg, "httpProperties", props);
+    reg.init();
+    final int[] changes = {0};
+    reg.addToolsChangedListener(() -> changes[0]++);
+
+    reg.maintainConnections(); // the same list: nothing to tell
+    assertThat(changes[0]).isZero();
+    reg.maintainConnections(); // a new tool
+    assertThat(reg.allToolDefinitions())
+        .extracting(ToolDefinition::name)
+        .containsExactlyInAnyOrder("search_code", "revise_pr");
+    assertThat(changes[0]).isEqualTo(1);
+    reg.maintainConnections(); // a failed listing keeps what is known
+    assertThat(reg.allToolDefinitions()).hasSize(2);
+    assertThat(changes[0]).isEqualTo(1);
+    reg.closeAll();
+  }
+
+  @Test
   void maintainConnections_reconnectOfKnownServer_doesNotDuplicateTools() throws Exception {
     McpClient first = mock(McpClient.class);
     when(first.listTools())

@@ -327,6 +327,11 @@ public final class McpClientSupport implements AutoCloseable {
     } else {
       final List<ToolDefinition> mutable = new ArrayList<>();
       try {
+        if (current instanceof DefaultMcpClient cached) {
+          // LangChain4j keeps the first list; without this a server's new tools are never seen
+          // (Ai-router#7).
+          cached.evictToolListCache();
+        }
         for (final ToolSpecification spec : current.listTools()) {
           mutable.add(toToolDefinition(spec));
           log.debug("McpClientSupport[{}]: registered tool '{}'", name, spec.name());

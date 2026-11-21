@@ -90,6 +90,25 @@ class McpClientSupportTest {
   }
 
   @Test
+  void buildToolDefinitions_evictsLangChain4jsCachedListFirst() throws Exception {
+    // Ai-router#7: DefaultMcpClient caches its first tool list, so a re-list never saw new tools.
+    dev.langchain4j.mcp.client.DefaultMcpClient cached =
+        org.mockito.Mockito.mock(dev.langchain4j.mcp.client.DefaultMcpClient.class);
+    when(cached.listTools())
+        .thenReturn(
+            List.of(ToolSpecification.builder().name("revise_pr").description("r").build()));
+    McpClientSupport support =
+        new McpClientSupport("ga", cached, true, () -> cached, System::nanoTime);
+
+    assertThat(support.buildToolDefinitions())
+        .extracting(ToolDefinition::name)
+        .containsExactly("revise_pr");
+    org.mockito.InOrder order = org.mockito.Mockito.inOrder(cached);
+    order.verify(cached).evictToolListCache();
+    order.verify(cached).listTools();
+  }
+
+  @Test
   void buildToolDefinitions_usesNameWhenDescriptionNull() throws Exception {
     ToolSpecification spec = ToolSpecification.builder().name("my_tool").description(null).build();
     when(mockClient.listTools()).thenReturn(List.of(spec));

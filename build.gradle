@@ -15,6 +15,17 @@ dependencyCheck {
     failBuildOnCVSS = 7
     outputDirectory = 'build/reports/dependency-check'
     formats         = ['HTML', 'JSON']
+    analyzers {
+        // As build-logic's app conventions: no .NET here, and Sonatype OSS Index needs an account
+        // now (without one every component fails the analysis). Set ossindex.username /
+        // ossindex.password in ~/.gradle/gradle.properties to turn it on.
+        assemblyEnabled = false
+        ossIndex {
+            enabled = project.hasProperty('ossindex.username')
+            username = project.findProperty('ossindex.username') ?: ''
+            password = project.findProperty('ossindex.password') ?: ''
+        }
+    }
 }
 
 // ── Spotless code formatting ──────────────────────────────────────────────────

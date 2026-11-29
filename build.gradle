@@ -5,6 +5,7 @@ plugins {
     id 'pmd'
     id 'com.diffplug.spotless'     version '8.10.4'
     id 'org.owasp.dependencycheck' version '12.1.3'
+    id 'info.solidsoft.pitest'     version '1.19.0'
 }
 
 // Run with: ./gradlew dependencyCheckAnalyze
@@ -190,5 +191,25 @@ publishing {
             }
             content { includeGroup 'com.lantz' }
         }
+    }
+}
+
+// PIT mutation testing (cluster-build#29), the same settings as build-logic's app conventions:
+// `./gradlew pitest` writes build/reports/pitest (mutations.xml, index.html); never part of `check`;
+// cluster-build's weekly job runs it. PIT's JVMs get the test task's -D/-- flags. Every run is full
+// (PIT 1.30 moved incremental history to ArcMutate). Not run: *LiveTest.
+pitest {
+    pitestVersion = '1.30.2'
+    junit5PluginVersion = '1.2.3'
+    targetClasses = ['com.lantz.*']
+    excludedTestClasses = ['*LiveTest']
+    threads = 4
+    mutators = ['STRONGER']
+    outputFormats = ['XML', 'HTML']
+    timestampedReports = false
+    exportLineCoverage = true
+    def testTask = tasks.named('test', Test)
+    jvmArgs = project.provider {
+        testTask.get().allJvmArgs.findAll { it.startsWith('-D') || it.startsWith('--') }
     }
 }

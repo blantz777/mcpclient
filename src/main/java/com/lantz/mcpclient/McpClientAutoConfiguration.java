@@ -21,6 +21,7 @@ import org.springframework.context.annotation.Bean;
  *
  * <ul>
  *   <li>{@code mcp.external.tool-timeout-seconds} (default: 90)
+ *   <li>{@code mcp.external.startup-timeout-seconds} (default: 30)
  *   <li>{@code mcp.server.version} (default: 1.0.0)
  *   <li>{@code mcp.http.servers[*]} — external HTTP MCP servers (see {@link McpHttpProperties})
  * </ul>

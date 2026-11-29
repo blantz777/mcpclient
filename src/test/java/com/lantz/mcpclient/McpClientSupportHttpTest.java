@@ -9,6 +9,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.lantz.mcp.api.ToolDefinition;
+import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import java.net.InetSocketAddress;
 import java.time.Duration;
@@ -35,6 +36,26 @@ class McpClientSupportHttpTest {
   private static HttpServer sharedServer;
   private static int sharedPort;
 
+  /**
+   * Answers {@code server/discover}, LangChain4j's protocol detection, with "Method not found" as a
+   * real server does, so the client falls back to {@code initialize} at once; a stub that answered
+   * it with neither result nor error held every test for the 30-second detection timeout.
+   */
+  private static boolean answeredDiscover(HttpExchange exchange, String method, long id)
+      throws java.io.IOException {
+    if (!"server/discover".equals(method)) {
+      return false;
+    }
+    ObjectNode resp = MAPPER.createObjectNode().put("jsonrpc", "2.0").put("id", id);
+    resp.putObject("error").put("code", -32601).put("message", "Method not found");
+    byte[] bytes = MAPPER.writeValueAsBytes(resp);
+    exchange.getResponseHeaders().set("Content-Type", "application/json");
+    exchange.sendResponseHeaders(200, bytes.length);
+    exchange.getResponseBody().write(bytes);
+    exchange.getResponseBody().close();
+    return true;
+  }
+
   @BeforeAll
   static void startSharedServer() throws Exception {
     sharedServer = HttpServer.create(new InetSocketAddress(0), 0);
@@ -46,6 +67,7 @@ class McpClientSupportHttpTest {
           JsonNode req = MAPPER.readTree(reqBody);
           String method = req.path("method").asText();
           long id = req.path("id").asLong();
+          if (answeredDiscover(exchange, method, id)) return;
 
           ObjectNode resp = MAPPER.createObjectNode();
           resp.put("jsonrpc", "2.0");
@@ -282,13 +304,13 @@ class McpClientSupportHttpTest {
     errorServer.createContext(
         "/mcp",
         exchange -> {
-          exchange.getRequestBody().readAllBytes();
+          JsonNode req = MAPPER.readTree(exchange.getRequestBody().readAllBytes());
           byte[] resp =
               MAPPER.writeValueAsBytes(
                   MAPPER
                       .createObjectNode()
                       .put("jsonrpc", "2.0")
-                      .put("id", 1)
+                      .put("id", req.path("id").asLong())
                       .set(
                           "error",
                           MAPPER
@@ -317,6 +339,7 @@ class McpClientSupportHttpTest {
           JsonNode req = MAPPER.readTree(reqBody);
           String method = req.path("method").asText();
           long id = req.path("id").asLong();
+          if (answeredDiscover(exchange, method, id)) return;
 
           ObjectNode resp = MAPPER.createObjectNode().put("jsonrpc", "2.0").put("id", id);
           if ("initialize".equals(method)) {
@@ -355,6 +378,7 @@ class McpClientSupportHttpTest {
           JsonNode req = MAPPER.readTree(reqBody);
           String method = req.path("method").asText();
           long id = req.path("id").asLong();
+          if (answeredDiscover(exchange, method, id)) return;
           acceptHeaders.add(String.valueOf(exchange.getRequestHeaders().getFirst("Accept")));
 
           ObjectNode resp = MAPPER.createObjectNode().put("jsonrpc", "2.0").put("id", id);
@@ -413,6 +437,7 @@ class McpClientSupportHttpTest {
           JsonNode req = MAPPER.readTree(reqBody);
           String method = req.path("method").asText();
           long id = req.path("id").asLong();
+          if (answeredDiscover(exchange, method, id)) return;
           // Record the auth header the client attached to this request
           String apiKey = exchange.getRequestHeaders().getFirst("X-API-Key");
           if (apiKey != null) seenApiKeys.add(apiKey);
@@ -456,6 +481,7 @@ class McpClientSupportHttpTest {
           JsonNode req = MAPPER.readTree(reqBody);
           String method = req.path("method").asText();
           long id = req.path("id").asLong();
+          if (answeredDiscover(exchange, method, id)) return;
 
           ObjectNode resp = MAPPER.createObjectNode().put("jsonrpc", "2.0").put("id", id);
           if ("initialize".equals(method)) {
@@ -497,6 +523,7 @@ class McpClientSupportHttpTest {
           JsonNode req = MAPPER.readTree(reqBody);
           String method = req.path("method").asText();
           long id = req.path("id").asLong();
+          if (answeredDiscover(exchange, method, id)) return;
 
           ObjectNode resp = MAPPER.createObjectNode().put("jsonrpc", "2.0").put("id", id);
           if ("initialize".equals(method)) {

@@ -135,6 +135,12 @@ public final class McpClientSupport implements AutoCloseable {
   // ── Static factories ──────────────────────────────────────────────────────
 
   /**
+   * How long a stdio server's handshake step may take by default: LangChain4j's own default, kept
+   * so callers that don't set one see no change.
+   */
+  public static final Duration DEFAULT_STARTUP_TIMEOUT = Duration.ofSeconds(30);
+
+  /**
    * Creates a support instance backed by a <strong>stdio transport</strong>.
    *
    * <p>The {@code command} list is passed directly to {@link StdioMcpTransport}; the process is
@@ -148,12 +154,35 @@ public final class McpClientSupport implements AutoCloseable {
    * @param clientVersion version string reported to the server during the MCP handshake
    * @return a configured {@code McpClientSupport}; never {@code null}
    */
-  @SuppressWarnings("PMD.OnlyOneReturn")
   public static McpClientSupport forStdio(
       final String name,
       final List<String> command,
       final Duration timeout,
       final String clientVersion) {
+    return forStdio(name, command, timeout, clientVersion, DEFAULT_STARTUP_TIMEOUT);
+  }
+
+  /**
+   * As {@link #forStdio(String, List, Duration, String)}, waiting at most {@code startupTimeout}
+   * for each step of the server's handshake: LangChain4j's protocol detection ({@code
+   * server/discover}), then {@code initialize}. A process that dies at once (not an MCP server)
+   * waits for both, so twice this.
+   *
+   * @param name display name used in log messages (typically the JAR basename)
+   * @param command the command to launch, e.g. {@code ["java", "-jar", "/tmp/server.jar"]}
+   * @param timeout per-tool-call execution timeout
+   * @param clientVersion version string reported to the server during the MCP handshake
+   * @param startupTimeout how long each handshake step may take; {@code null} or zero (a registry
+   *     made outside Spring) means {@link #DEFAULT_STARTUP_TIMEOUT}
+   * @return a configured {@code McpClientSupport}; never {@code null}
+   */
+  @SuppressWarnings("PMD.OnlyOneReturn")
+  public static McpClientSupport forStdio(
+      final String name,
+      final List<String> command,
+      final Duration timeout,
+      final String clientVersion,
+      final Duration startupTimeout) {
     try {
       final McpTransport transport =
           new StdioMcpTransport.Builder().command(command).logEvents(false).build();
@@ -164,6 +193,10 @@ public final class McpClientSupport implements AutoCloseable {
               .clientName("mcpclient")
               .clientVersion(clientVersion)
               .toolExecutionTimeout(timeout)
+              .initializationTimeout(
+                  startupTimeout == null || startupTimeout.isZero()
+                      ? DEFAULT_STARTUP_TIMEOUT
+                      : startupTimeout)
               .subscribeToToolListChanges(false)
               .subscribeToPromptListChanges(false)
               .subscribeToResourceListChanges(false)

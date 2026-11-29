@@ -305,6 +305,16 @@ class McpClientSupportTest {
         () -> assertThat(client.name()).isEqualTo("bad"));
   }
 
+  @Test
+  void forStdio_withAStartupTimeout_nullOrZeroMeansTheDefault() {
+    for (Duration startup : java.util.Arrays.asList(null, Duration.ZERO, Duration.ofSeconds(1))) {
+      var client =
+          McpClientSupport.forStdio(
+              "bad", List.of("nonexistent-command-xyz"), Duration.ofMillis(500), "1.0.0", startup);
+      assertThat(client.isAvailable()).isFalse();
+    }
+  }
+
   // Live HTTP server tests are in McpClientSupportHttpTest (standalone class,
   // no @ExtendWith(MockitoExtension) to avoid @BeforeAll lifecycle conflict).
 

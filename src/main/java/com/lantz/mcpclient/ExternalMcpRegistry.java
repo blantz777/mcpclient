@@ -54,6 +54,8 @@ import org.springframework.stereotype.Component;
  *
  * <ul>
  *   <li>{@code mcp.external.tool-timeout-seconds} (default: 90) — per-tool-call timeout
+ *   <li>{@code mcp.external.startup-timeout-seconds} (default: 30) — how long a bundled stdio
+ *       server's handshake step (protocol detection, then initialize) may take
  *   <li>{@code mcp.server.version} (default: 1.0.0) — version reported to MCP servers
  * </ul>
  */
@@ -68,6 +70,10 @@ public class ExternalMcpRegistry {
   /** Default per-tool-call timeout; can be overridden in application properties. */
   @Value("${mcp.external.tool-timeout-seconds:90}")
   private int toolTimeoutSeconds;
+
+  /** How long each handshake step of a bundled stdio server may take. */
+  @Value("${mcp.external.startup-timeout-seconds:30}")
+  private int startupTimeoutSeconds;
 
   /** Version reported to external MCP servers when this client acts as an MCP client. */
   @Value("${mcp.server.version:1.0.0}")
@@ -197,7 +203,8 @@ public class ExternalMcpRegistry {
       final List<String> command,
       final Duration timeout,
       final String clientVersion) {
-    return McpClientSupport.forStdio(name, command, timeout, clientVersion);
+    return McpClientSupport.forStdio(
+        name, command, timeout, clientVersion, Duration.ofSeconds(startupTimeoutSeconds));
   }
 
   /**

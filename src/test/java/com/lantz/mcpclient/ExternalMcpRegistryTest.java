@@ -70,7 +70,9 @@ class ExternalMcpRegistryTest {
   @Test
   void init_withDummyJar_addsUnavailableClient() {
     // The test classpath contains /mcp/dummy.jar (not a real MCP server)
-    // so the client will be created but unavailable (forStdio connection fails).
+    // so the client will be created but unavailable (forStdio connection fails). Its process dies
+    // at once, so nothing answers the handshake: a 1-second startup timeout instead of 2 × 30 s.
+    ReflectionTestUtils.setField(registry, "startupTimeoutSeconds", 1);
     registry.init();
     assertAll(
         () -> assertThat(registry.clients()).hasSize(1),

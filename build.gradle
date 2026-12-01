@@ -91,7 +91,7 @@ ext {
     jacksonVersion     = '2.21.8'
     slf4jVersion       = '2.0.20'
     jakartaVersion     = '2.1.1'
-    langchain4jVersion = '1.23.0-beta33'
+    langchain4jVersion = '1.24.1-beta34'
     junitVersion       = '6.1.3'
     mockitoVersion     = '5.24.0'
 }

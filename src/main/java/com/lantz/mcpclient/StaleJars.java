@@ -48,9 +48,8 @@ final class StaleJars {
     try (DirectoryStream<Path> stale = Files.newDirectoryStream(dir, GLOB)) {
       for (final Path jar : stale) {
         try {
-          if (Files.deleteIfExists(jar)) {
-            deleted++;
-          }
+          Files.delete(jar);
+          deleted++;
         } catch (IOException e) {
           log.warn("StaleJars: could not delete {} — {}", jar, e.getMessage());
         }

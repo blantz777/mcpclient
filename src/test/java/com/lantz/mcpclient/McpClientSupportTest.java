@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.*;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.mockito.Mockito.*;
 
+import ch.qos.logback.classic.Level;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.lantz.mcp.api.ToolDefinition;
 import dev.langchain4j.agent.tool.ToolSpecification;
@@ -40,16 +41,16 @@ class McpClientSupportTest {
   /** Build an instance bypassing the static factories via reflection. */
   private McpClientSupport available(String name) throws Exception {
     Constructor<McpClientSupport> c =
-        McpClientSupport.class.getDeclaredConstructor(String.class, McpClient.class, boolean.class);
+        McpClientSupport.class.getDeclaredConstructor(String.class, McpClient.class);
     c.setAccessible(true);
-    return c.newInstance(name, mockClient, true);
+    return c.newInstance(name, mockClient);
   }
 
   private McpClientSupport unavailable(String name) throws Exception {
     Constructor<McpClientSupport> c =
-        McpClientSupport.class.getDeclaredConstructor(String.class, McpClient.class, boolean.class);
+        McpClientSupport.class.getDeclaredConstructor(String.class, McpClient.class);
     c.setAccessible(true);
-    return c.newInstance(name, null, false);
+    return c.newInstance(name, null);
   }
 
   // ── name() / isAvailable() ────────────────────────────────────────────────
@@ -97,8 +98,7 @@ class McpClientSupportTest {
     when(cached.listTools())
         .thenReturn(
             List.of(ToolSpecification.builder().name("revise_pr").description("r").build()));
-    McpClientSupport support =
-        new McpClientSupport("ga", cached, true, () -> cached, System::nanoTime);
+    McpClientSupport support = new McpClientSupport("ga", cached, () -> cached, System::nanoTime);
 
     assertThat(support.buildToolDefinitions())
         .extracting(ToolDefinition::name)
@@ -528,29 +528,6 @@ class McpClientSupportTest {
     assertThat(result.get(0).path("text").asText()).isEqualTo("content from server");
   }
 
-  // ── available=true but client=null edge cases ─────────────────────────────
-
-  /** Covers the client==null branch of buildToolDefinitions' || condition (L190). */
-  @Test
-  void buildToolDefinitions_emptyWhenAvailableTrueButClientNull() throws Exception {
-    Constructor<McpClientSupport> c =
-        McpClientSupport.class.getDeclaredConstructor(String.class, McpClient.class, boolean.class);
-    c.setAccessible(true);
-    McpClientSupport support = c.newInstance("s", null, true);
-    assertThat(support.buildToolDefinitions()).isEmpty();
-  }
-
-  /** Covers the client==null branch of executeAsContent's || condition (L217). */
-  @Test
-  void executeAsContent_unavailableWhenAvailableTrueButClientNull() throws Exception {
-    Constructor<McpClientSupport> c =
-        McpClientSupport.class.getDeclaredConstructor(String.class, McpClient.class, boolean.class);
-    c.setAccessible(true);
-    McpClientSupport support = c.newInstance("ghost", null, true);
-    var result = support.executeAsContent("tool", F.objectNode());
-    assertThat(result.get(0).path("text").asText()).contains("ghost", "unavailable");
-  }
-
   /** Covers schema.properties()==null branch in extractParameters (L334). */
   @Test
   void buildToolDefinitions_nullPropertiesYieldsNoParameters() throws Exception {
@@ -737,5 +714,177 @@ class McpClientSupportTest {
     assertAll(
         () -> assertThat(headers).hasSize(1),
         () -> assertThat(headers.get("X-Key")).isEqualTo("second"));
+  }
+
+  // ── Behaviour pinned down for mutation testing ───────────────────────────
+
+  @Test
+  void executeAsContent_logsTheResultsMeta() throws Exception {
+    when(mockClient.executeTool(any()))
+        .thenReturn(
+            ToolExecutionResult.builder()
+                .resultText("r")
+                .attributes(java.util.Map.of("progressToken", "abc123"))
+                .build());
+    McpClientSupport support = available("s");
+    try (LogCapture logs = LogCapture.of(McpClientSupport.class)) {
+      support.executeAsContent("my_tool", F.objectNode());
+      assertThat(logs.messages(Level.INFO))
+          .contains("McpClientSupport[s]: tool='my_tool' _meta={progressToken=abc123}");
+    }
+  }
+
+  @Test
+  void executeAsContent_withoutMetaLogsNone() throws Exception {
+    when(mockClient.executeTool(any()))
+        .thenReturn(ToolExecutionResult.builder().resultText("r").build());
+    McpClientSupport support = available("s");
+    try (LogCapture logs = LogCapture.of(McpClientSupport.class)) {
+      support.executeAsContent("my_tool", F.objectNode());
+      assertThat(logs.messages()).noneMatch(m -> m.contains("_meta"));
+    }
+  }
+
+  @Test
+  void liveStatus_whenNeverConnected_attemptsNoCheck() throws Exception {
+    McpClientSupport support = unavailable("s");
+    try (LogCapture logs = LogCapture.of(McpClientSupport.class)) {
+      assertThat(support.liveStatus()).isEqualTo("down");
+      assertThat(logs.messages()).isEmpty();
+    }
+  }
+
+  @Test
+  void buildToolDefinitions_whenNeverConnected_logsNothing() throws Exception {
+    McpClientSupport support = unavailable("s");
+    try (LogCapture logs = LogCapture.of(McpClientSupport.class)) {
+      assertThat(support.buildToolDefinitions()).isEmpty();
+      assertThat(logs.messages()).isEmpty();
+    }
+  }
+
+  @Test
+  void close_whenNeverConnected_logsNothing() throws Exception {
+    McpClientSupport support = unavailable("s");
+    try (LogCapture logs = LogCapture.of(McpClientSupport.class)) {
+      support.close();
+      assertThat(logs.messages()).isEmpty();
+    }
+  }
+
+  @Test
+  void parseHeaders_blankEntriesAreSkippedWithoutAWarning() {
+    try (LogCapture logs = LogCapture.of(McpClientSupport.class)) {
+      assertThat(McpClientSupport.parseHeaders(java.util.Arrays.asList("   ", null, ""))).isEmpty();
+      assertThat(logs.messages()).isEmpty();
+    }
+  }
+
+  @Test
+  void parseHeaders_aBlankNameIsReportedAsSuch() {
+    try (LogCapture logs = LogCapture.of(McpClientSupport.class)) {
+      assertThat(McpClientSupport.parseHeaders(List.of(": value", "no colon"))).isEmpty();
+      assertThat(logs.messages(Level.WARN))
+          .containsExactly(
+              "McpClientSupport: ignoring header with blank name: : value",
+              "McpClientSupport: ignoring malformed header (no ':'): no colon");
+    }
+  }
+
+  @Test
+  void predicate_allModeWithOnlySkipWordsNeverMatches() {
+    Predicate<String> p = McpClientSupport.predicateFromName("get_list", true);
+    assertAll(
+        () -> assertThat(p.test("get list")).isFalse(), () -> assertThat(p.test("")).isFalse());
+  }
+
+  @Test
+  void startupTimeoutOrDefault_nullOrZeroMeansTheDefault() {
+    assertAll(
+        () ->
+            assertThat(McpClients.startupTimeoutOrDefault(null))
+                .isEqualTo(McpClientSupport.DEFAULT_STARTUP_TIMEOUT),
+        () ->
+            assertThat(McpClients.startupTimeoutOrDefault(Duration.ZERO))
+                .isEqualTo(McpClientSupport.DEFAULT_STARTUP_TIMEOUT),
+        () ->
+            assertThat(McpClients.startupTimeoutOrDefault(Duration.ofSeconds(7)))
+                .isEqualTo(Duration.ofSeconds(7)));
+  }
+
+  @Test
+  void verified_returnsAClientThatListsItsTools() throws Exception {
+    when(mockClient.listTools()).thenReturn(List.of());
+    assertThat(McpClientSupport.verified("s", mockClient)).isSameAs(mockClient);
+    verify(mockClient, never()).close();
+  }
+
+  @Test
+  void verified_closesAClientThatCannotListItsTools() throws Exception {
+    when(mockClient.listTools()).thenThrow(new IllegalStateException("tools/list failed"));
+    assertThatThrownBy(() -> McpClientSupport.verified("s", mockClient))
+        .hasMessage("tools/list failed");
+    verify(mockClient).close();
+  }
+
+  @Test
+  void forStdio_connectsToAStdioServer() throws Exception {
+    // A real subprocess: a tiny MCP server run from source by this JVM's own java launcher.
+    String java = ProcessHandle.current().info().command().orElse("java");
+    Path server =
+        Path.of(getClass().getResource("/stdio/FakeStdioMcpServer.java").toURI()).toAbsolutePath();
+    McpClientSupport support =
+        McpClientSupport.forStdio(
+            "fake",
+            List.of(java, server.toString()),
+            Duration.ofSeconds(20),
+            "1.0.0",
+            Duration.ofSeconds(20));
+    try {
+      assertThat(support.isAvailable()).isTrue();
+      assertThat(support.buildToolDefinitions())
+          .extracting(ToolDefinition::name)
+          .containsExactly("echo");
+    } finally {
+      support.close();
+    }
+  }
+
+  @Test
+  void extractJar_firstCallRemovesStaleJars(@TempDir Path dir) throws Exception {
+    Path stale = Files.createFile(dir.resolve("mcp-stale.jar"));
+    String tmpdir = System.getProperty("java.io.tmpdir");
+    staleJarsDone().set(false);
+    System.setProperty("java.io.tmpdir", dir.toString());
+    try {
+      McpClientSupport.extractJar("/mcp/dummy.jar");
+      assertThat(stale).doesNotExist();
+
+      Path later = Files.createFile(dir.resolve("mcp-later.jar"));
+      McpClientSupport.extractJar("/mcp/dummy.jar"); // once per JVM: not again
+      assertThat(later).exists();
+    } finally {
+      System.setProperty("java.io.tmpdir", tmpdir);
+      staleJarsDone().set(true);
+    }
+  }
+
+  @Test
+  void deleteStaleJars_logsOnlyWhenItDeletedSomething(@TempDir Path dir) throws Exception {
+    try (LogCapture logs = LogCapture.of(StaleJars.class)) {
+      StaleJars.delete(dir);
+      assertThat(logs.messages()).isEmpty();
+
+      Files.createFile(dir.resolve("mcp-1.jar"));
+      StaleJars.delete(dir);
+      assertThat(logs.messages(Level.INFO))
+          .containsExactly("StaleJars: deleted 1 stale mcp-*.jar file(s) from " + dir);
+    }
+  }
+
+  private static java.util.concurrent.atomic.AtomicBoolean staleJarsDone() throws Exception {
+    java.lang.reflect.Field done = StaleJars.class.getDeclaredField("DONE");
+    done.setAccessible(true);
+    return (java.util.concurrent.atomic.AtomicBoolean) done.get(null);
   }
 }

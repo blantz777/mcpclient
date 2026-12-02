@@ -99,35 +99,32 @@ public final class McpClientSupport implements AutoCloseable {
   private final Object reconnectLock = new Object();
   private final ReconnectBackoff reconnectBackoff;
 
-  // Swapped by maintainConnection() on reconnect; read by tool calls on request threads.
+  // Swapped by maintainConnection() on reconnect; read by tool calls on request threads. {@code
+  // null} while there is no connection, so it alone says whether this client is available.
   private volatile McpClient client;
-  private volatile boolean available;
   private volatile boolean matchAllKeywords;
 
   // ── Private constructors — use static factories ───────────────────────────
 
-  private McpClientSupport(final String name, final McpClient client, final boolean available) {
-    this(name, client, available, null, System::nanoTime);
+  private McpClientSupport(final String name, final McpClient client) {
+    this(name, client, null, System::nanoTime);
   }
 
   /**
    * Full constructor. Package-private so tests can supply a controllable factory and clock.
    *
    * @param name display name for log messages
-   * @param client the initial client, or {@code null} if the first connection failed
-   * @param available whether {@code client} is connected
+   * @param client the initial, connected client, or {@code null} if the first connection failed
    * @param reconnectFactory builds a fresh connected client, or {@code null} to disable reconnects
    * @param nanoClock monotonic time source, in nanoseconds
    */
   McpClientSupport(
       final String name,
       final McpClient client,
-      final boolean available,
       final Callable<McpClient> reconnectFactory,
       final LongSupplier nanoClock) {
     this.name = name;
     this.client = client;
-    this.available = available;
     this.reconnectFactory = reconnectFactory;
     this.reconnectBackoff = new ReconnectBackoff(nanoClock);
   }
@@ -193,10 +190,7 @@ public final class McpClientSupport implements AutoCloseable {
               .clientName("mcpclient")
               .clientVersion(clientVersion)
               .toolExecutionTimeout(timeout)
-              .initializationTimeout(
-                  startupTimeout == null || startupTimeout.isZero()
-                      ? DEFAULT_STARTUP_TIMEOUT
-                      : startupTimeout)
+              .initializationTimeout(McpClients.startupTimeoutOrDefault(startupTimeout))
               .subscribeToToolListChanges(false)
               .subscribeToPromptListChanges(false)
               .subscribeToResourceListChanges(false)
@@ -208,11 +202,11 @@ public final class McpClientSupport implements AutoCloseable {
           name,
           tools.stream().map(ToolSpecification::name).toList());
 
-      return new McpClientSupport(name, client, true);
+      return new McpClientSupport(name, client);
 
     } catch (Exception e) {
       log.warn("McpClientSupport[{}]: stdio connection failed — {}", name, e.getMessage());
-      return new McpClientSupport(name, null, false);
+      return new McpClientSupport(name, null);
     }
   }
 
@@ -266,10 +260,10 @@ public final class McpClientSupport implements AutoCloseable {
     final Callable<McpClient> factory =
         () -> connectHttp(name, baseUrl, timeout, headers, protocolVersion);
     try {
-      return new McpClientSupport(name, factory.call(), true, factory, System::nanoTime);
+      return new McpClientSupport(name, factory.call(), factory, System::nanoTime);
     } catch (Exception e) {
       log.warn("McpClientSupport[{}]: HTTP connection failed — {}", name, e.getMessage(), e);
-      return new McpClientSupport(name, null, false, factory, System::nanoTime);
+      return new McpClientSupport(name, null, factory, System::nanoTime);
     }
   }
 
@@ -304,22 +298,10 @@ public final class McpClientSupport implements AutoCloseable {
             .subscribeToToolListChanges(false)
             .subscribeToPromptListChanges(false)
             .subscribeToResourceListChanges(false);
-    if (protocolVersion != null && !protocolVersion.isBlank()) {
-      builder.protocolVersion(protocolVersion.trim());
+    if (protocolVersion != null) {
+      builder.protocolVersion(protocolVersion.trim()); // blank: langchain4j auto-detects
     }
-    final McpClient client = builder.build();
-
-    try {
-      final List<ToolSpecification> tools = client.listTools();
-      log.info(
-          "McpClientSupport[{}]: connected via HTTP, tools={}",
-          name,
-          tools.stream().map(ToolSpecification::name).toList());
-      return client;
-    } catch (Exception e) {
-      closeQuietly(client);
-      throw e;
-    }
+    return verified(name, builder.build());
   }
 
   // ── Public API ────────────────────────────────────────────────────────────
@@ -340,7 +322,7 @@ public final class McpClientSupport implements AutoCloseable {
    * @return {@code true} when operational
    */
   public boolean isAvailable() {
-    return available;
+    return client != null;
   }
 
   /**
@@ -355,7 +337,7 @@ public final class McpClientSupport implements AutoCloseable {
   public List<ToolDefinition> buildToolDefinitions() {
     final List<ToolDefinition> result;
     final McpClient current = client;
-    if (!available || current == null) {
+    if (current == null) {
       result = List.of();
     } else {
       final List<ToolDefinition> mutable = new ArrayList<>();
@@ -393,7 +375,7 @@ public final class McpClientSupport implements AutoCloseable {
   public ArrayNode executeAsContent(final String toolName, final JsonNode arguments) {
     final JsonNodeFactory factory = JsonNodeFactory.instance;
     final McpClient current = client;
-    if (!available || current == null) {
+    if (current == null) {
       return factory
           .arrayNode()
           .add(
@@ -418,15 +400,12 @@ public final class McpClientSupport implements AutoCloseable {
       final boolean isError = executionResult != null && executionResult.isError();
       final String text = result != null ? result : "";
 
+      logMeta(toolName, executionResult);
       if (isError) {
         log.warn("McpClientSupport[{}]: tool='{}' reported an error: {}", name, toolName, text);
-      } else {
-        log.info(
-            "McpClientSupport[{}]: tool='{}' returned {} chars", name, toolName, text.length());
+        return ToolErrors.errorContent("Tool execution failed: " + text);
       }
-      logMeta(toolName, executionResult);
-
-      if (isError) return ToolErrors.errorContent("Tool execution failed: " + text);
+      log.info("McpClientSupport[{}]: tool='{}' returned {} chars", name, toolName, text.length());
       return factory.arrayNode().add(factory.objectNode().put("type", "text").put("text", text));
 
     } catch (Exception e) {
@@ -452,8 +431,9 @@ public final class McpClientSupport implements AutoCloseable {
     if (executionResult == null) {
       return;
     }
+    // Never null: langchain4j defaults it to an empty map.
     final Map<String, Object> attributes = executionResult.attributes();
-    if (attributes != null && !attributes.isEmpty()) {
+    if (!attributes.isEmpty()) {
       log.info("McpClientSupport[{}]: tool='{}' _meta={}", name, toolName, attributes);
     }
   }
@@ -514,22 +494,25 @@ public final class McpClientSupport implements AutoCloseable {
    * @return {@code true} if this call established a new connection, so the caller can register the
    *     server's tools if it could not do so at startup
    */
-  @SuppressWarnings("PMD.OnlyOneReturn")
+  // NullAssignment: a null client is how this class says "unavailable"; tool calls made while a
+  // broken connection is replaced must see that, not the closed client.
+  @SuppressWarnings({"PMD.OnlyOneReturn", "PMD.NullAssignment"})
   public boolean maintainConnection() {
     if (reconnectFactory == null) {
       return false;
     }
     synchronized (reconnectLock) {
+      boolean reconnected = false;
       final McpClient current = client;
-      if (!reconnectBackoff.isDue() || available && current != null && isHealthy(current)) {
-        return false;
+      if (reconnectBackoff.isDue() && (current == null || !isHealthy(current))) {
+        if (current != null) {
+          client = null; // unavailable to tool calls while it is replaced
+          closeQuietly(current);
+        }
+        client = reconnect();
+        reconnected = client != null;
       }
-      available = false;
-      closeQuietly(current);
-      final McpClient replacement = reconnect();
-      client = replacement;
-      available = replacement != null;
-      return available;
+      return reconnected;
     }
   }
 
@@ -545,7 +528,9 @@ public final class McpClientSupport implements AutoCloseable {
       current.checkHealth();
     } catch (Exception e) {
       log.warn(
-          "McpClientSupport[{}]: health check failed — {}; reconnecting", name, rootMessage(e));
+          "McpClientSupport[{}]: health check failed — {}; reconnecting",
+          name,
+          McpClients.rootMessage(e));
       healthy = false;
     }
     return healthy;
@@ -571,7 +556,7 @@ public final class McpClientSupport implements AutoCloseable {
           "McpClientSupport[{}]: reconnect attempt {} failed — {}; next attempt in {}s",
           name,
           reconnectBackoff.consecutiveFailures(),
-          rootMessage(e),
+          McpClients.rootMessage(e),
           delay.toSeconds());
     }
     return replacement;
@@ -592,34 +577,38 @@ public final class McpClientSupport implements AutoCloseable {
   }
 
   /**
-   * Closes a client, ignoring any error; used when discarding a broken connection.
+   * Verifies a freshly built HTTP client with {@code listTools()}.
    *
-   * @param mcpClient the client to close; {@code null} is a no-op
+   * @param name display name for log messages
+   * @param client the client to verify
+   * @return {@code client}, once it has listed its tools
+   * @throws Exception if the tool listing fails; {@code client} is closed first
    */
-  private static void closeQuietly(final McpClient mcpClient) {
-    if (mcpClient != null) {
-      try {
-        mcpClient.close();
-      } catch (Exception e) {
-        log.debug("McpClientSupport: ignoring error closing discarded client — {}", e.getMessage());
-      }
+  static McpClient verified(final String name, final McpClient client) throws Exception {
+    try {
+      final List<ToolSpecification> tools = client.listTools();
+      log.info(
+          "McpClientSupport[{}]: connected via HTTP, tools={}",
+          name,
+          tools.stream().map(ToolSpecification::name).toList());
+      return client;
+    } catch (Exception e) {
+      closeQuietly(client);
+      throw e;
     }
   }
 
   /**
-   * Returns the message of the innermost cause, which is the useful part of langchain4j's
-   * multiply-wrapped exceptions (e.g. {@code "Unexpected status code: 400"}).
+   * Closes a client, ignoring any error; used when discarding a broken connection.
    *
-   * @param throwable the exception
-   * @return the root cause's class and message
+   * @param mcpClient the client to close
    */
-  static String rootMessage(final Throwable throwable) {
-    Throwable root = throwable;
-    while (root.getCause() != null) {
-      root = root.getCause();
+  private static void closeQuietly(final McpClient mcpClient) {
+    try {
+      mcpClient.close();
+    } catch (Exception e) {
+      log.debug("McpClientSupport: ignoring error closing discarded client — {}", e.getMessage());
     }
-    final String message = root.getMessage();
-    return root.getClass().getSimpleName() + (message != null ? ": " + message : "");
   }
 
   // ── Helpers ───────────────────────────────────────────────────────────────
@@ -750,19 +739,16 @@ public final class McpClientSupport implements AutoCloseable {
       // majority (capped at 3) in that case. Short, specific two-word names (e.g.
       // "weather"/"forecast") keep matching on any one keyword, since either alone is a strong
       // enough signal and follow-up prompts often carry only one of the two.
-      final int required;
-      if (all) {
-        required = keywords.size();
-      } else {
-        required = keywords.size() <= 2 ? 1 : Math.min(3, (keywords.size() + 1) / 2);
-      }
+      // (n + 1) / 2 is 1 for one or two keywords.
+      final int required = all ? keywords.size() : Math.min(3, (keywords.size() + 1) / 2);
       // A keyword must start a word ("forecasts" matches "forecast"), not sit inside one
       // ("withdraw" must not match "draw").
       final List<Pattern> patterns =
           keywords.stream().map(w -> Pattern.compile("\\b" + Pattern.quote(w))).toList();
       result =
           prompt -> {
-            if (prompt == null || prompt.isBlank()) return false;
+            // A blank prompt needs no check of its own: it contains no keyword.
+            if (prompt == null) return false;
             final String lower = prompt.toLowerCase(Locale.ROOT);
             return patterns.stream().filter(p -> p.matcher(lower).find()).count() >= required;
           };

@@ -550,4 +550,87 @@ class McpClientSupportHttpTest {
     var tools = client.buildToolDefinitions();
     assertThat(tools.getFirst().parameters()).isEmpty();
   }
+
+  // ── Request path and protocol version ─────────────────────────────────────
+
+  /**
+   * Serves a minimal MCP server on {@code errorServer} that records each request as {@code "<path>
+   * <method> <params.protocolVersion>"}.
+   */
+  private List<String> startRecordingServer() {
+    List<String> seen = new java.util.concurrent.CopyOnWriteArrayList<>();
+    errorServer.createContext(
+        "/mcp",
+        exchange -> {
+          JsonNode req = MAPPER.readTree(exchange.getRequestBody().readAllBytes());
+          String method = req.path("method").asText();
+          long id = req.path("id").asLong();
+          seen.add(
+              exchange.getRequestURI().getPath()
+                  + " "
+                  + method
+                  + " "
+                  + req.path("params").path("protocolVersion").asText());
+          if (answeredDiscover(exchange, method, id)) return;
+          ObjectNode resp = MAPPER.createObjectNode().put("jsonrpc", "2.0").put("id", id);
+          if ("initialize".equals(method)) {
+            resp.putObject("result").put("protocolVersion", "2025-06-18");
+          } else if ("tools/list".equals(method)) {
+            resp.putObject("result").putArray("tools");
+          } else {
+            resp.putObject("result");
+          }
+          byte[] bytes = MAPPER.writeValueAsBytes(resp);
+          exchange.getResponseHeaders().set("Content-Type", "application/json");
+          exchange.sendResponseHeaders(200, bytes.length);
+          exchange.getResponseBody().write(bytes);
+          exchange.getResponseBody().close();
+        });
+    errorServer.start();
+    return seen;
+  }
+
+  @Test
+  void forHttp_baseUrlEndingInMcp_postsToThatPath() {
+    List<String> seen = startRecordingServer();
+
+    var client =
+        McpClientSupport.forHttp(
+            "srv", "http://localhost:" + errorPort + "/mcp", Duration.ofSeconds(5), List.of());
+
+    assertThat(client.isAvailable()).isTrue();
+    assertThat(seen).isNotEmpty().allSatisfy(r -> assertThat(r).startsWith("/mcp "));
+  }
+
+  @Test
+  void forHttp_pinnedProtocolVersion_isSentTrimmed() {
+    List<String> seen = startRecordingServer();
+
+    var client =
+        McpClientSupport.forHttp(
+            "srv",
+            "http://localhost:" + errorPort,
+            Duration.ofSeconds(5),
+            List.of(),
+            " 2025-06-18 ");
+
+    assertThat(client.isAvailable()).isTrue();
+    assertThat(seen).contains("/mcp initialize 2025-06-18");
+  }
+
+  @Test
+  void forHttp_blankProtocolVersion_autoDetects() {
+    List<String> seen = startRecordingServer();
+
+    var client =
+        McpClientSupport.forHttp(
+            "srv", "http://localhost:" + errorPort, Duration.ofSeconds(5), List.of(), "  ");
+
+    assertThat(client.isAvailable()).isTrue();
+    // Not pinned to "": initialize carries the version langchain4j picked.
+    assertThat(seen)
+        .filteredOn(r -> r.startsWith("/mcp initialize "))
+        .singleElement()
+        .satisfies(r -> assertThat(r).matches("/mcp initialize \\S+"));
+  }
 }

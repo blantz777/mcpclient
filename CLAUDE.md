@@ -31,11 +31,11 @@ Javadoc is automatically expanded to `javadoc/` after every build.
   annotations. These are provided at runtime by any Spring Boot application.
 - **`api` Jackson** — `jackson-databind` is part of the public API (`JsonNode` in executor
   signatures). Declared `api` so consumers get it transitively without a separate declaration.
-- **`api` LangChain4j MCP** — `langchain4j-mcp:1.23.0-beta33` wraps `McpClient`;
+- **`api` LangChain4j MCP** — `langchain4j-mcp:1.24.1-beta34` wraps `McpClient`;
   consumers share the same LangChain4j types transitively. MCP-related LangChain4j artifacts
   (`langchain4j-mcp`, `langchain4j-spring-boot-starter`, `langchain4j-ollama-spring-boot-starter`)
   stay on a separate beta version line from the main `langchain4j-bom` version — a plain
-  `langchain4j-bom:1.23.0` import resolves `langchain4j-mcp` to `1.23.0-beta33` internally
+  `langchain4j-bom:1.24.1` import resolves `langchain4j-mcp` to `1.24.1-beta34` internally
   (`langchain4j.beta.version` in the BOM's own POM), so this project's directly-pinned
   `langchain4jVersion` must track that beta suffix, not the bom version, when upgrading.
 - **`api 'com.lantz:mcp-api:1.0.1-SNAPSHOT'`** — the shared tool model (`ToolDefinition`,
@@ -67,6 +67,7 @@ src/main/java/
     │                               maintainConnection() — HTTP health check; rebuilds a broken client
     │                               (ExternalMcpRegistry.addToolsChangedListener: told when a server
     │                               unreachable at startup connects and its tools are registered)
+    ├── McpClients.java             stateless helpers: stdio startup-timeout default, rootMessage()
     ├── ReconnectBackoff.java       backoff for maintainConnection(): 30 s, doubling, capped at 15 min
     ├── RemoteToolSchemas.java      ToolSpecification → ToolParameter list (required → optional flag)
     ├── StaleJars.java              once per JVM, deletes mcp-*.jar left in java.io.tmpdir
@@ -140,9 +141,10 @@ built on `com.lantz:mcpserver`) run on the official MCP Java SDK and negotiate 2
 `server/discover` call, and on any error code other than its modern-specific ones
 (`-32020/-32021/-32022`) falls back to a legacy `initialize` at protocol version `"2025-11-25"`.
 A method-not-found reply to `server/discover` therefore lands on `initialize` 2025-11-25, which our
-servers support. To skip the probe, pin a version per HTTP server with
-`mcp.http.servers[N].protocol-version` (passed to `McpClientSupport.forHttp`); a blank value means
-auto-detect. `McpHttpIntegrationTest` in mcpserver exercises both the auto-detect and pinned paths
+servers support. `mcp.http.servers[N].protocol-version` (passed to `McpClientSupport.forHttp`)
+pins the version `initialize` carries; a blank value means auto-detect. Pinning does not skip the
+probe: with langchain4j-mcp 1.24.1-beta34 a pinned client still sends `server/discover` first
+(`McpClientSupportHttpTest`'s recording server shows it). `McpHttpIntegrationTest` in mcpserver exercises both the auto-detect and pinned paths
 with LangChain4j's `DefaultMcpClient`, the client this library wraps.
 
 ## Bundling MCP server JARs
@@ -209,6 +211,11 @@ mcp.http.servers[1].headers[0]=X-API-Key: my-secret-key
   instances for testing without going through the full stdio handshake.
 - **Coverage gate** — Jacoco `jacocoTestCoverageVerification` enforces **LINE ≥ 0.95 AND
   BRANCH ≥ 0.95**, wired into the `check` task.
+- **Mutation testing** — PIT (`./gradlew pitest`, run weekly by cluster-build's mutation job, never
+  in `check`) is at 100% (2026-12-02), and the target is 100%: a change should come with tests that
+  kill its mutants. PIT/JDK 27 sometimes crashes a minion on a "removed conditional" mutant
+  (`ClassFormatError` in `HotSwapAgent`); PIT reports those as RUN_ERROR and counts them detected.
+  `avoidCallsTo` adds `java.io.File` to PIT's logging defaults (only `extractJar`'s `deleteOnExit`).
 
 ## Rebuilding after changes
 

@@ -76,7 +76,6 @@ final class ReconnectBackoff {
    */
   static Duration delayAfter(final int failures) {
     final int doublings = Math.min(failures - 1, 16);
-    final Duration delay = INITIAL.multipliedBy(1L << doublings);
-    return delay.compareTo(MAX) > 0 ? MAX : delay;
+    return Duration.ofSeconds(Math.min(INITIAL.toSeconds() << doublings, MAX.toSeconds()));
   }
 }

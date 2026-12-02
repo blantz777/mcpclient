@@ -203,6 +203,10 @@ pitest {
     junit5PluginVersion = '1.2.3'
     targetClasses = ['com.lantz.*']
     excludedTestClasses = ['*LiveTest']
+    // PIT's default logging packages, plus java.io.File: its only call here is extractJar's
+    // deleteOnExit(), which acts at JVM exit, so no unit test can see it.
+    avoidCallsTo = ['java.util.logging', 'org.apache.log4j', 'org.slf4j', 'org.apache.commons.logging',
+                    'java.io.File']
     threads = 4
     mutators = ['STRONGER']
     outputFormats = ['XML', 'HTML']

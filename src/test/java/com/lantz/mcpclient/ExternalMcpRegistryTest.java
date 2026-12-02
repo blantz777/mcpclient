@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.*;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.mockito.Mockito.*;
 
+import ch.qos.logback.classic.Level;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.lantz.mcp.api.ToolDefinition;
 import dev.langchain4j.agent.tool.ToolSpecification;
@@ -380,7 +381,7 @@ class ExternalMcpRegistryTest {
               List<String> headers,
               String protocolVersion) {
             seen[0] = protocolVersion;
-            return reconnectable("gh", mock(McpClient.class), false, () -> null);
+            return reconnectable("gh", null, () -> null);
           }
         };
     stubNoStdio(reg);
@@ -408,7 +409,7 @@ class ExternalMcpRegistryTest {
               java.time.Duration timeout,
               List<String> headers,
               String protocolVersion) {
-            created[0] = reconnectable("ga", mock(McpClient.class), false, () -> null);
+            created[0] = reconnectable("ga", null, () -> null);
             return created[0];
           }
         };
@@ -430,7 +431,7 @@ class ExternalMcpRegistryTest {
     when(late.listTools())
         .thenReturn(
             List.of(ToolSpecification.builder().name("search_code").description("d").build()));
-    McpClientSupport client = reconnectable("gh", null, false, () -> late);
+    McpClientSupport client = reconnectable("gh", null, () -> late);
     ExternalMcpRegistry reg = newHttpRegistry((name, url, timeout, headers) -> client);
     ReflectionTestUtils.setField(
         reg, "httpProperties", httpProps(serverSpec("gh", "https://example.invalid")));
@@ -468,7 +469,7 @@ class ExternalMcpRegistryTest {
                 ToolSpecification.builder().name("search_code").description("d").build(),
                 ToolSpecification.builder().name("revise_pr").description("r").build()))
         .thenThrow(new RuntimeException("listing failed"));
-    McpClientSupport client = reconnectable("ga", server, true, () -> server);
+    McpClientSupport client = reconnectable("ga", server, () -> server);
     ExternalMcpRegistry reg = newHttpRegistry((name, url, timeout, headers) -> client);
     McpHttpProperties props = httpProps(serverSpec("ga", "https://example.invalid"));
     props.setHealthCheckIntervalSeconds(0);
@@ -498,7 +499,7 @@ class ExternalMcpRegistryTest {
             List.of(ToolSpecification.builder().name("search_code").description("d").build()));
     doThrow(new RuntimeException("down")).when(first).checkHealth();
     McpClient second = mock(McpClient.class);
-    McpClientSupport client = reconnectable("gh", first, true, () -> second);
+    McpClientSupport client = reconnectable("gh", first, () -> second);
     ExternalMcpRegistry reg = newHttpRegistry((name, url, timeout, headers) -> client);
     McpHttpProperties props = httpProps(serverSpec("gh", "https://example.invalid"));
     props.setHealthCheckIntervalSeconds(0);
@@ -512,7 +513,7 @@ class ExternalMcpRegistryTest {
 
   @Test
   void maintainConnections_skipsStdioAndSwallowsErrors() throws Exception {
-    McpClientSupport stdio = new McpClientSupport("stdio", null, false, null, System::nanoTime);
+    McpClientSupport stdio = new McpClientSupport("stdio", null, null, System::nanoTime);
     McpClientSupport throwing = mock(McpClientSupport.class);
     when(throwing.isReconnectable()).thenReturn(true);
     when(throwing.name()).thenReturn("bad");
@@ -537,7 +538,7 @@ class ExternalMcpRegistryTest {
     @SuppressWarnings("unchecked")
     List<McpClientSupport> clients =
         (List<McpClientSupport>) ReflectionTestUtils.getField(registry, "clients");
-    clients.add(reconnectable("gh", null, false, () -> null));
+    clients.add(reconnectable("gh", null, () -> null));
 
     registry.startHealthChecks(0);
 
@@ -549,7 +550,7 @@ class ExternalMcpRegistryTest {
     @SuppressWarnings("unchecked")
     List<McpClientSupport> clients =
         (List<McpClientSupport>) ReflectionTestUtils.getField(registry, "clients");
-    clients.add(reconnectable("gh", null, false, () -> null));
+    clients.add(reconnectable("gh", null, () -> null));
 
     registry.startHealthChecks(3600);
     java.util.concurrent.ScheduledExecutorService checker =
@@ -564,6 +565,257 @@ class ExternalMcpRegistryTest {
   @Test
   void httpProperties_healthCheckIntervalDefaultsTo30() {
     assertThat(new McpHttpProperties().getHealthCheckIntervalSeconds()).isEqualTo(30);
+  }
+
+  // ── Behaviour pinned down for mutation testing ───────────────────────────
+
+  @Test
+  void closeAll_closesEachConnectedClient() throws Exception {
+    McpClient connection = mock(McpClient.class);
+    clientList(registry).add(reconnectable("gh", connection, () -> null));
+
+    registry.closeAll();
+
+    verify(connection).close();
+  }
+
+  @Test
+  void init_withTheRealHttpFactory_keepsAnUnreachableServerForLater() throws Exception {
+    int closedPort;
+    try (java.net.ServerSocket socket = new java.net.ServerSocket(0)) {
+      closedPort = socket.getLocalPort();
+    }
+    ExternalMcpRegistry reg = new ExternalMcpRegistry();
+    stubNoStdio(reg);
+    McpHttpProperties props = httpProps(serverSpec("down", "http://127.0.0.1:" + closedPort));
+    props.setHealthCheckIntervalSeconds(0);
+    ReflectionTestUtils.setField(reg, "httpProperties", props);
+
+    reg.init();
+
+    assertThat(reg.clients())
+        .singleElement()
+        .satisfies(
+            c -> {
+              assertThat(c.name()).isEqualTo("down");
+              assertThat(c.isAvailable()).isFalse();
+              assertThat(c.isReconnectable()).isTrue();
+            });
+  }
+
+  @Test
+  void init_withNoJars_saysSo() {
+    ExternalMcpRegistry reg = new ExternalMcpRegistry();
+    stubNoStdio(reg);
+    try (LogCapture logs = LogCapture.of(ExternalMcpRegistry.class)) {
+      reg.init();
+      assertThat(logs.messages(Level.INFO))
+          .containsExactly("ExternalMcpRegistry: no JARs found under classpath:/mcp/");
+    }
+  }
+
+  @Test
+  void init_unavailableStdioServer_isNotAskedForTools() throws Exception {
+    McpClientSupport down = mock(McpClientSupport.class);
+    when(down.isAvailable()).thenReturn(false);
+    ExternalMcpRegistry reg =
+        new ExternalMcpRegistry() {
+          @Override
+          protected McpClientSupport createStdioClient(
+              String name, List<String> cmd, java.time.Duration timeout, String ver) {
+            return down;
+          }
+        };
+    ReflectionTestUtils.setField(reg, "toolTimeoutSeconds", 90);
+    ReflectionTestUtils.setField(reg, "clientVersion", "1.0.0");
+    PathMatchingResourcePatternResolver resolver = mock(PathMatchingResourcePatternResolver.class);
+    Resource jar = mock(Resource.class);
+    when(jar.getFilename()).thenReturn("dummy.jar");
+    when(resolver.getResources(any())).thenReturn(new Resource[] {jar});
+    ReflectionTestUtils.setField(reg, "resourceResolver", resolver);
+
+    reg.init();
+
+    assertThat(reg.clients()).containsExactly(down);
+    verify(down, never()).buildToolDefinitions();
+  }
+
+  @Test
+  void init_unavailableHttpServer_isNotAskedForTools() {
+    McpClientSupport down = mock(McpClientSupport.class);
+    when(down.isAvailable()).thenReturn(false);
+    ExternalMcpRegistry reg = newHttpRegistry((name, url, timeout, headers) -> down);
+    McpHttpProperties props = httpProps(serverSpec("down", "http://localhost:9"));
+    props.setHealthCheckIntervalSeconds(0);
+    ReflectionTestUtils.setField(reg, "httpProperties", props);
+
+    reg.init();
+
+    assertThat(reg.clients()).containsExactly(down);
+    verify(down, never()).buildToolDefinitions();
+  }
+
+  @Test
+  void init_httpServerWithNullOrBlankUrl_isSkipped() {
+    ExternalMcpRegistry reg =
+        newHttpRegistry(
+            (name, url, timeout, headers) -> {
+              throw new AssertionError("no client for a server without a url");
+            });
+    ReflectionTestUtils.setField(
+        reg, "httpProperties", httpProps(serverSpec("none", null), serverSpec("blank", "  ")));
+
+    reg.init();
+
+    assertThat(reg.clients()).isEmpty();
+  }
+
+  @Test
+  void init_startsTheHealthCheckOnADaemonThread() throws Exception {
+    ExternalMcpRegistry reg =
+        newHttpRegistry((name, url, timeout, headers) -> reconnectable(name, null, () -> null));
+    ReflectionTestUtils.setField(
+        reg, "httpProperties", httpProps(serverSpec("gh", "https://example.invalid")));
+
+    reg.init();
+    try {
+      java.util.concurrent.ScheduledExecutorService checker =
+          (java.util.concurrent.ScheduledExecutorService)
+              ReflectionTestUtils.getField(reg, "healthChecker");
+      assertThat(checker).isNotNull();
+      Thread thread =
+          checker.submit(Thread::currentThread).get(1, java.util.concurrent.TimeUnit.SECONDS);
+      assertThat(thread.getName()).isEqualTo("mcp-http-health");
+      assertThat(thread.isDaemon()).isTrue();
+    } finally {
+      reg.closeAll();
+    }
+  }
+
+  @Test
+  void maintainConnections_leavesStdioClientsAlone() {
+    McpClient process = mock(McpClient.class);
+    clientList(registry).add(new McpClientSupport("stdio", process, null, System::nanoTime));
+
+    registry.maintainConnections();
+
+    verifyNoInteractions(process);
+  }
+
+  @Test
+  void maintainConnections_serverStillDown_changesNothing() {
+    clientList(registry)
+        .add(
+            reconnectable(
+                "gh",
+                null,
+                () -> {
+                  throw new IllegalStateException("refused");
+                }));
+    final int[] changes = {0};
+    registry.addToolsChangedListener(() -> changes[0]++);
+
+    registry.maintainConnections();
+
+    assertThat(registry.allToolDefinitions()).isEmpty();
+    assertThat(changes[0]).isZero();
+  }
+
+  @Test
+  void maintainConnections_reconnectWithTheSameTools_changesNothing() throws Exception {
+    McpClient first = mock(McpClient.class);
+    when(first.listTools()).thenReturn(List.of(tool("search_code", "d")));
+    doThrow(new RuntimeException("down")).when(first).checkHealth();
+    McpClient second = mock(McpClient.class);
+    when(second.listTools()).thenReturn(List.of(tool("search_code", "d")));
+    ExternalMcpRegistry reg =
+        newHttpRegistry((name, url, timeout, headers) -> reconnectable(name, first, () -> second));
+    McpHttpProperties props = httpProps(serverSpec("gh", "https://example.invalid"));
+    props.setHealthCheckIntervalSeconds(0);
+    ReflectionTestUtils.setField(reg, "httpProperties", props);
+    reg.init();
+    final int[] changes = {0};
+    reg.addToolsChangedListener(() -> changes[0]++);
+
+    reg.maintainConnections();
+
+    assertThat(reg.allToolDefinitions())
+        .extracting(ToolDefinition::name)
+        .containsExactly("search_code");
+    assertThat(changes[0]).isZero();
+  }
+
+  @Test
+  void maintainConnections_oneServersNewToolsLeaveTheOthersAlone() throws Exception {
+    McpClient a = mock(McpClient.class);
+    when(a.listTools()).thenReturn(List.of(tool("alpha", "d")));
+    McpClient b = mock(McpClient.class);
+    when(b.listTools())
+        .thenReturn(List.of(tool("beta", "d")))
+        .thenReturn(List.of(tool("beta", "d"), tool("gamma", "d")));
+    ExternalMcpRegistry reg =
+        newHttpRegistry(
+            (name, url, timeout, headers) ->
+                reconnectable(name, "a".equals(name) ? a : b, () -> null));
+    McpHttpProperties props =
+        httpProps(serverSpec("a", "https://a.invalid"), serverSpec("b", "https://b.invalid"));
+    props.setHealthCheckIntervalSeconds(0);
+    ReflectionTestUtils.setField(reg, "httpProperties", props);
+    reg.init();
+
+    reg.maintainConnections();
+
+    assertThat(reg.allToolDefinitions())
+        .extracting(ToolDefinition::name)
+        .containsExactlyInAnyOrder("alpha", "beta", "gamma");
+  }
+
+  @Test
+  void maintainConnections_aRenamedToolReplacesTheOldOne() throws Exception {
+    McpClient server = mock(McpClient.class);
+    when(server.listTools())
+        .thenReturn(List.of(tool("old_name", "d")))
+        .thenReturn(List.of(tool("new_name", "d")));
+    ExternalMcpRegistry reg =
+        newHttpRegistry((name, url, timeout, headers) -> reconnectable(name, server, () -> null));
+    McpHttpProperties props = httpProps(serverSpec("ga", "https://example.invalid"));
+    props.setHealthCheckIntervalSeconds(0);
+    ReflectionTestUtils.setField(reg, "httpProperties", props);
+    reg.init();
+
+    reg.maintainConnections();
+
+    assertThat(reg.allToolDefinitions())
+        .extracting(ToolDefinition::name)
+        .containsExactly("new_name");
+  }
+
+  @Test
+  void maintainConnections_aServerThatStartedWithNoToolsGetsThemLater() throws Exception {
+    McpClient server = mock(McpClient.class);
+    when(server.listTools()).thenReturn(List.of()).thenReturn(List.of(tool("late_tool", "d")));
+    ExternalMcpRegistry reg =
+        newHttpRegistry((name, url, timeout, headers) -> reconnectable(name, server, () -> null));
+    McpHttpProperties props = httpProps(serverSpec("ga", "https://example.invalid"));
+    props.setHealthCheckIntervalSeconds(0);
+    ReflectionTestUtils.setField(reg, "httpProperties", props);
+    reg.init();
+    assertThat(reg.allToolDefinitions()).isEmpty();
+
+    reg.maintainConnections();
+
+    assertThat(reg.allToolDefinitions())
+        .extracting(ToolDefinition::name)
+        .containsExactly("late_tool");
+  }
+
+  @SuppressWarnings("unchecked")
+  private static List<McpClientSupport> clientList(ExternalMcpRegistry reg) {
+    return (List<McpClientSupport>) ReflectionTestUtils.getField(reg, "clients");
+  }
+
+  private static ToolSpecification tool(String name, String description) {
+    return ToolSpecification.builder().name(name).description(description).build();
   }
 
   // ── Helpers ───────────────────────────────────────────────────────────────
@@ -620,9 +872,9 @@ class ExternalMcpRegistryTest {
 
   private static McpClientSupport makeUnavailable(String name) throws Exception {
     Constructor<McpClientSupport> c =
-        McpClientSupport.class.getDeclaredConstructor(String.class, McpClient.class, boolean.class);
+        McpClientSupport.class.getDeclaredConstructor(String.class, McpClient.class);
     c.setAccessible(true);
-    return c.newInstance(name, null, false);
+    return c.newInstance(name, null);
   }
 
   /** Makes an available McpClientSupport backed by a mock McpClient that advertises one tool. */
@@ -632,17 +884,14 @@ class ExternalMcpRegistryTest {
     when(mockClient.listTools()).thenReturn(List.of(spec));
 
     Constructor<McpClientSupport> c =
-        McpClientSupport.class.getDeclaredConstructor(String.class, McpClient.class, boolean.class);
+        McpClientSupport.class.getDeclaredConstructor(String.class, McpClient.class);
     c.setAccessible(true);
-    return c.newInstance("server", mockClient, true);
+    return c.newInstance("server", mockClient);
   }
 
   private static McpClientSupport reconnectable(
-      String name,
-      McpClient initial,
-      boolean available,
-      java.util.concurrent.Callable<McpClient> factory) {
-    return new McpClientSupport(name, initial, available, factory, System::nanoTime);
+      String name, McpClient initial, java.util.concurrent.Callable<McpClient> factory) {
+    return new McpClientSupport(name, initial, factory, System::nanoTime);
   }
 
   private static void stubNoStdio(ExternalMcpRegistry reg) {

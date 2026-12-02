@@ -264,18 +264,8 @@ public class ExternalMcpRegistry {
         continue;
       }
       try {
-        final boolean reconnected = client.maintainConnection();
-        if (reconnected && !hasToolsFrom(client)) {
-          final List<ToolDefinition> tools = client.buildToolDefinitions();
-          allTools.addAll(tools);
-          log.info(
-              "ExternalMcpRegistry: [{}] now available — registered {} tool(s)",
-              client.name(),
-              tools.size());
-          fireToolsChanged();
-        } else if (client.isAvailable() && hasToolsFrom(client)) {
-          relist(client);
-        }
+        client.maintainConnection();
+        relist(client);
       } catch (RuntimeException e) {
         log.warn(
             "ExternalMcpRegistry: [{}] health check error — {}", client.name(), e.getMessage());
@@ -303,7 +293,9 @@ public class ExternalMcpRegistry {
     }
   }
 
-  // A connected server's tools listed again; replaced (and listeners told) when they changed.
+  // A server's tools listed again; replaced (and listeners told) when they changed. Also registers
+  // the tools of a server unreachable at startup once it connects. A server that is down, or a
+  // listing that fails, lists none and changes nothing.
   private void relist(final McpClientSupport client) {
     final List<ToolDefinition> fresh = client.buildToolDefinitions();
     final List<ToolDefinition> known =
@@ -314,8 +306,9 @@ public class ExternalMcpRegistry {
     allTools.removeAll(known);
     allTools.addAll(fresh);
     log.info(
-        "ExternalMcpRegistry: [{}] tools changed — now {} tool(s): {}",
+        "ExternalMcpRegistry: [{}] tools changed — {} tool(s) before, now {}: {}",
         client.name(),
+        known.size(),
         fresh.size(),
         fresh.stream().map(ToolDefinition::name).toList());
     fireToolsChanged();
@@ -327,10 +320,6 @@ public class ExternalMcpRegistry {
         .map(t -> t.name() + "\u0000" + t.description() + "\u0000" + t.parameters())
         .sorted()
         .toList();
-  }
-
-  private boolean hasToolsFrom(final McpClientSupport client) {
-    return allTools.stream().anyMatch(t -> client.name().equals(t.source()));
   }
 
   /**

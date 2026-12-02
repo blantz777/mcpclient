@@ -41,8 +41,8 @@ class McpClientSupportReconnectTest {
     healthy = mock(McpClient.class);
   }
 
-  private McpClientSupport support(final McpClient initial, final boolean available) {
-    return new McpClientSupport("github", initial, available, factory, now::get);
+  private McpClientSupport support(final McpClient initial) {
+    return new McpClientSupport("github", initial, factory, now::get);
   }
 
   private void advance(final Duration duration) {
@@ -53,7 +53,7 @@ class McpClientSupportReconnectTest {
 
   @Test
   void healthyClient_pingsAndDoesNotReconnect() {
-    final McpClientSupport s = support(healthy, true);
+    final McpClientSupport s = support(healthy);
 
     assertThat(s.maintainConnection()).isFalse();
     verify(healthy).checkHealth();
@@ -70,7 +70,7 @@ class McpClientSupportReconnectTest {
     final McpClient replacement = mock(McpClient.class);
     when(replacement.listTools()).thenReturn(List.of(tool("t1")));
     factoryResults.add(replacement);
-    final McpClientSupport s = support(broken, true);
+    final McpClientSupport s = support(broken);
 
     assertThat(s.maintainConnection()).isTrue();
 
@@ -84,7 +84,7 @@ class McpClientSupportReconnectTest {
     final McpClient broken = mock(McpClient.class);
     doThrow(new RuntimeException("ping timed out")).when(broken).checkHealth();
     factoryResults.add(wrapped400());
-    final McpClientSupport s = support(broken, true);
+    final McpClientSupport s = support(broken);
 
     assertThat(s.maintainConnection()).isFalse();
     assertThat(s.isAvailable()).isFalse();
@@ -105,7 +105,7 @@ class McpClientSupportReconnectTest {
 
   @Test
   void repeatedFailures_doubleTheBackoff() {
-    final McpClientSupport s = support(null, false);
+    final McpClientSupport s = support(null);
     factoryResults.add(wrapped400());
     factoryResults.add(wrapped400());
     factoryResults.add(healthy);
@@ -125,7 +125,7 @@ class McpClientSupportReconnectTest {
   void successfulReconnect_resetsBackoff() {
     final McpClient flaky = mock(McpClient.class);
     doThrow(new RuntimeException("down")).when(flaky).checkHealth();
-    final McpClientSupport s = support(null, false);
+    final McpClientSupport s = support(null);
     factoryResults.add(wrapped400());
     factoryResults.add(flaky);
     factoryResults.add(wrapped400());
@@ -139,12 +139,16 @@ class McpClientSupportReconnectTest {
     advance(Duration.ofSeconds(29));
     s.maintainConnection();
     assertThat(factoryCalls).hasValue(3);
+    factoryResults.add(healthy);
+    advance(Duration.ofSeconds(1));
+    assertThat(s.maintainConnection()).isTrue(); // due after 30s, not 60s
+    assertThat(factoryCalls).hasValue(4);
   }
 
   @Test
   void unavailableAtStartup_connectsLater() {
     factoryResults.add(healthy);
-    final McpClientSupport s = support(null, false);
+    final McpClientSupport s = support(null);
 
     assertThat(s.maintainConnection()).isTrue();
     assertThat(s.isAvailable()).isTrue();
@@ -156,7 +160,7 @@ class McpClientSupportReconnectTest {
     doThrow(new RuntimeException("ping failed")).when(broken).checkHealth();
     doThrow(new IllegalStateException("already closed")).when(broken).close();
     factoryResults.add(healthy);
-    final McpClientSupport s = support(broken, true);
+    final McpClientSupport s = support(broken);
 
     assertThat(s.maintainConnection()).isTrue();
   }
@@ -165,7 +169,7 @@ class McpClientSupportReconnectTest {
 
   @Test
   void noFactory_isNotReconnectableAndIsANoOp() {
-    final McpClientSupport s = new McpClientSupport("stdio", healthy, true, null, now::get);
+    final McpClientSupport s = new McpClientSupport("stdio", healthy, null, now::get);
 
     assertThat(s.isReconnectable()).isFalse();
     assertThat(s.maintainConnection()).isFalse();
@@ -174,7 +178,7 @@ class McpClientSupportReconnectTest {
 
   @Test
   void withFactory_isReconnectable() {
-    assertThat(support(healthy, true).isReconnectable()).isTrue();
+    assertThat(support(healthy).isReconnectable()).isTrue();
   }
 
   @Test
@@ -200,14 +204,37 @@ class McpClientSupportReconnectTest {
 
   @Test
   void rootMessage_unwrapsToInnermostCause() {
-    assertThat(McpClientSupport.rootMessage(wrapped400()))
+    assertThat(McpClients.rootMessage(wrapped400()))
         .isEqualTo("RuntimeException: Unexpected status code: 400");
   }
 
   @Test
   void rootMessage_nullMessage_showsClassOnly() {
-    assertThat(McpClientSupport.rootMessage(new ExecutionException(new IllegalStateException())))
+    assertThat(McpClients.rootMessage(new ExecutionException(new IllegalStateException())))
         .isEqualTo("IllegalStateException");
+  }
+
+  @Test
+  void neverConnectedClient_reconnectsWithoutAHealthCheck() {
+    factoryResults.add(healthy);
+    final McpClientSupport s = support(null);
+    try (LogCapture logs = LogCapture.of(McpClientSupport.class)) {
+      assertThat(s.maintainConnection()).isTrue();
+      assertThat(logs.messages())
+          .noneMatch(m -> m.contains("health check failed"))
+          .noneMatch(m -> m.contains("closing discarded client"));
+    }
+  }
+
+  @Test
+  void backoff_countsConsecutiveFailuresUntilASuccess() {
+    final ReconnectBackoff backoff = new ReconnectBackoff(now::get);
+    assertThat(backoff.consecutiveFailures()).isZero();
+    backoff.recordFailure();
+    backoff.recordFailure();
+    assertThat(backoff.consecutiveFailures()).isEqualTo(2);
+    backoff.recordSuccess();
+    assertThat(backoff.consecutiveFailures()).isZero();
   }
 
   private static Exception wrapped400() {

@@ -40,7 +40,8 @@ final class RemoteToolSchemas {
     if (schema == null || schema.properties() == null) {
       result = List.of();
     } else {
-      final List<String> required = schema.required() != null ? schema.required() : List.of();
+      // Never null: langchain4j's schema builder defaults it to an empty list.
+      final List<String> required = schema.required();
       final List<ToolParameter> mutable = new ArrayList<>();
       for (final Map.Entry<String, JsonSchemaElement> entry : schema.properties().entrySet()) {
         final String name = entry.getKey();

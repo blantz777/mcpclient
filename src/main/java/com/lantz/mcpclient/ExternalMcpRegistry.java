@@ -246,8 +246,10 @@ public class ExternalMcpRegistry {
               thread.setDaemon(true);
               return thread;
             });
-    healthChecker.scheduleWithFixedDelay(
-        this::maintainConnections, intervalSeconds, intervalSeconds, TimeUnit.SECONDS);
+    // The health check runs until shutdown; its errors are caught inside the task.
+    var _ =
+        healthChecker.scheduleWithFixedDelay(
+            this::maintainConnections, intervalSeconds, intervalSeconds, TimeUnit.SECONDS);
     log.info("ExternalMcpRegistry: HTTP MCP health check every {}s", intervalSeconds);
   }
 

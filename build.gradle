@@ -7,6 +7,7 @@ plugins {
     id 'org.owasp.dependencycheck' version '12.1.3'
     id 'info.solidsoft.pitest'     version '1.19.0'
     id 'net.ltgt.errorprone'       version '5.2.0'
+    id 'com.autonomousapps.dependency-analysis' version '3.21.0'
 }
 
 // Run with: ./gradlew dependencyCheckAnalyze
@@ -246,3 +247,20 @@ pitest {
         testTask.get().allJvmArgs.findAll { it.startsWith('-D') || it.startsWith('--') }
     }
 }
+
+// Dependency Analysis (as build-logic's app conventions): `check` runs `buildHealth` and fails on an
+// unused dependency (Boot starters and JUnit's aggregator excepted); a wrong configuration (say
+// implementation, not api) is a warning in build/reports/dependency-analysis.
+dependencyAnalysis {
+    issues {
+        all {
+            onUnusedDependencies {
+                severity('fail')
+                excludeRegex('org\\.springframework\\.boot:spring-boot-starter.*', 'org\\.junit\\.jupiter:junit-jupiter')
+            }
+            onIncorrectConfiguration { severity('warn') }
+            onUsedTransitiveDependencies { severity('ignore') }
+        }
+    }
+}
+tasks.named('check') { dependsOn 'buildHealth' }

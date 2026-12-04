@@ -39,7 +39,7 @@ dependencyCheck {
 
 // Error Prone (2026-12-03): the same block as build-logic's app conventions (which this library
 // doesn't use, so it builds from a lone clone). ERROR checks and the promoted bug-prone ones fail the
-// build; NullAway (JSpecify @Nullable) warns for now; nothing in tests' compiles.
+// build, NullAway (JSpecify @Nullable) too (an error since 2026-12-04); nothing in tests' compiles.
 dependencies {
     errorprone 'com.google.errorprone:error_prone_core:2.53.0'
     errorprone 'com.uber.nullaway:nullaway:0.14.4'
@@ -58,7 +58,7 @@ tasks.withType(JavaCompile).configureEach {
         if (test) {
             disable('NullAway')
         } else {
-            warn('NullAway')
+            error('NullAway')
             option('NullAway:AnnotatedPackages', 'com.lantz')
         }
     }

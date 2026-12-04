@@ -13,6 +13,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -97,7 +98,7 @@ public class ExternalMcpRegistry {
   // Appended to by the health-check thread when a server that was down at startup connects.
   private final List<ToolDefinition> allTools = new CopyOnWriteArrayList<>();
 
-  private ScheduledExecutorService healthChecker;
+  private @Nullable ScheduledExecutorService healthChecker;
 
   /** Resolver used to scan the classpath — replaceable in tests via {@code ReflectionTestUtils}. */
   PathMatchingResourcePatternResolver resourceResolver = new PathMatchingResourcePatternResolver();
@@ -165,7 +166,7 @@ public class ExternalMcpRegistry {
    * @param args the argument values supplied by the user
    * @return a prompt message string, or {@code null} to use the generic default
    */
-  public String buildPromptMessage(final ToolDefinition tool, final JsonNode args) {
+  public @Nullable String buildPromptMessage(final ToolDefinition tool, final JsonNode args) {
     // TODO: application-specific switch — move this logic to the consuming application
     return "get_weather_forecast".equals(tool.name())
         ? "Weather forecast for " + args.path("location").asText()
@@ -226,7 +227,7 @@ public class ExternalMcpRegistry {
       final String baseUrl,
       final Duration timeout,
       final List<String> headers,
-      final String protocolVersion) {
+      final @Nullable String protocolVersion) {
     return McpClientSupport.forHttp(name, baseUrl, timeout, headers, protocolVersion);
   }
 
@@ -397,7 +398,7 @@ public class ExternalMcpRegistry {
       final String baseUrl,
       final Duration timeout,
       final List<String> headers,
-      final String protocolVersion,
+      final @Nullable String protocolVersion,
       final boolean matchAllKeywords) {
     if (baseUrl == null || baseUrl.isBlank()) {
       log.warn(

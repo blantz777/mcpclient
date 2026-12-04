@@ -13,6 +13,7 @@ import dev.langchain4j.model.chat.request.json.JsonStringSchema;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 
 /** Converts a remote tool's LangChain4j {@link ToolSpecification} into {@link ToolParameter}s. */
 final class RemoteToolSchemas {
@@ -82,7 +83,7 @@ final class RemoteToolSchemas {
    * @param element a schema element from {@link JsonObjectSchema#properties()}
    * @return the description string, or {@code null} if the type is unrecognized
    */
-  private static String descriptionOf(final JsonSchemaElement element) {
+  private static @Nullable String descriptionOf(final JsonSchemaElement element) {
     return switch (element) {
       case JsonStringSchema stringSchema -> stringSchema.description();
       case JsonNumberSchema numberSchema -> numberSchema.description();

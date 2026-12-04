@@ -33,6 +33,7 @@ import java.util.concurrent.Callable;
 import java.util.function.LongSupplier;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -93,7 +94,7 @@ public final class McpClientSupport implements AutoCloseable {
    * Builds a fresh, connected {@link McpClient} (new transport, new session), or throws. {@code
    * null} for stdio clients, which rely on langchain4j's own subprocess health check instead.
    */
-  private final Callable<McpClient> reconnectFactory;
+  private final @Nullable Callable<McpClient> reconnectFactory;
 
   // Guards reconnectBackoff and the client swap in maintainConnection().
   private final Object reconnectLock = new Object();
@@ -101,12 +102,12 @@ public final class McpClientSupport implements AutoCloseable {
 
   // Swapped by maintainConnection() on reconnect; read by tool calls on request threads. {@code
   // null} while there is no connection, so it alone says whether this client is available.
-  private volatile McpClient client;
+  private volatile @Nullable McpClient client;
   private volatile boolean matchAllKeywords;
 
   // ── Private constructors — use static factories ───────────────────────────
 
-  private McpClientSupport(final String name, final McpClient client) {
+  private McpClientSupport(final String name, final @Nullable McpClient client) {
     this(name, client, null, System::nanoTime);
   }
 
@@ -120,8 +121,8 @@ public final class McpClientSupport implements AutoCloseable {
    */
   McpClientSupport(
       final String name,
-      final McpClient client,
-      final Callable<McpClient> reconnectFactory,
+      final @Nullable McpClient client,
+      final @Nullable Callable<McpClient> reconnectFactory,
       final LongSupplier nanoClock) {
     this.name = name;
     this.client = client;
@@ -256,7 +257,7 @@ public final class McpClientSupport implements AutoCloseable {
       final String baseUrl,
       final Duration timeout,
       final List<String> headers,
-      final String protocolVersion) {
+      final @Nullable String protocolVersion) {
     final Callable<McpClient> factory =
         () -> connectHttp(name, baseUrl, timeout, headers, protocolVersion);
     try {
@@ -278,7 +279,7 @@ public final class McpClientSupport implements AutoCloseable {
       final String baseUrl,
       final Duration timeout,
       final List<String> headers,
-      final String protocolVersion)
+      final @Nullable String protocolVersion)
       throws Exception {
     final String mcpUrl = baseUrl.endsWith("/mcp") ? baseUrl : baseUrl + "/mcp";
     final McpTransport transport =
@@ -498,7 +499,8 @@ public final class McpClientSupport implements AutoCloseable {
   // broken connection is replaced must see that, not the closed client.
   @SuppressWarnings({"PMD.OnlyOneReturn", "PMD.NullAssignment"})
   public boolean maintainConnection() {
-    if (reconnectFactory == null) {
+    final Callable<McpClient> factory = reconnectFactory;
+    if (factory == null) {
       return false;
     }
     synchronized (reconnectLock) {
@@ -509,7 +511,7 @@ public final class McpClientSupport implements AutoCloseable {
           client = null; // unavailable to tool calls while it is replaced
           closeQuietly(current);
         }
-        client = reconnect();
+        client = reconnect(factory);
         reconnected = client != null;
       }
       return reconnected;
@@ -541,10 +543,10 @@ public final class McpClientSupport implements AutoCloseable {
    *
    * @return the new client, or {@code null} if the attempt failed
    */
-  private McpClient reconnect() {
+  private @Nullable McpClient reconnect(final Callable<McpClient> factory) {
     McpClient replacement = null;
     try {
-      replacement = reconnectFactory.call();
+      replacement = factory.call();
       log.info(
           "McpClientSupport[{}]: reconnected after {} failed attempt(s)",
           name,

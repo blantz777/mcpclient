@@ -2,6 +2,7 @@ package com.lantz.mcpclient;
 
 import java.util.ArrayList;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
@@ -82,8 +83,8 @@ public class McpHttpProperties {
     private String name = "http-mcp-server";
     private String url = "";
     private boolean enabled = true;
-    private Integer timeoutSeconds;
-    private String protocolVersion;
+    private @Nullable Integer timeoutSeconds;
+    private @Nullable String protocolVersion;
     private String keywordMatch = "any";
     private List<String> headers = new ArrayList<>();
 
@@ -147,7 +148,7 @@ public class McpHttpProperties {
      *
      * @return the timeout in seconds, or {@code null}
      */
-    public Integer getTimeoutSeconds() {
+    public @Nullable Integer getTimeoutSeconds() {
       return timeoutSeconds;
     }
 
@@ -156,7 +157,7 @@ public class McpHttpProperties {
      *
      * @param timeoutSeconds the timeout in seconds, or {@code null} to inherit the global default
      */
-    public void setTimeoutSeconds(final Integer timeoutSeconds) {
+    public void setTimeoutSeconds(final @Nullable Integer timeoutSeconds) {
       this.timeoutSeconds = timeoutSeconds;
     }
 
@@ -165,7 +166,7 @@ public class McpHttpProperties {
      *
      * @return the protocol version (e.g. {@code "2025-11-25"}), or {@code null}
      */
-    public String getProtocolVersion() {
+    public @Nullable String getProtocolVersion() {
       return protocolVersion;
     }
 
@@ -174,7 +175,7 @@ public class McpHttpProperties {
      *
      * @param protocolVersion the protocol version, or {@code null}/blank to auto-detect
      */
-    public void setProtocolVersion(final String protocolVersion) {
+    public void setProtocolVersion(final @Nullable String protocolVersion) {
       this.protocolVersion = protocolVersion;
     }
 

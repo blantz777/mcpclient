@@ -18,6 +18,9 @@ dependencyCheck {
     failBuildOnCVSS = 7
     outputDirectory = 'build/reports/dependency-check'
     formats         = ['HTML', 'JSON']
+    // Compiler plugins (Error Prone, NullAway and their shaded Guava/protobuf) never ship: scan
+    // what runs, not what compiles it.
+    skipConfigurations = ['errorprone', 'annotationProcessor', 'testAnnotationProcessor']
     analyzers {
         // As build-logic's app conventions: no .NET here, and Sonatype OSS Index needs an account
         // now (without one every component fails the analysis). Set ossindex.username /

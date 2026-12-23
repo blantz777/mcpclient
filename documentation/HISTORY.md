@@ -31,6 +31,6 @@ first within each topic.
 ## Tool model
 
 - **Moved to mcp-api.** `ToolDefinition`, `ToolParameter` and `ToolExecutor` used to live in this
-  library (packages `com.lantz.mcpserver` / `com.lantz.mcpserver.pojo`), and mcpserver ≥ 1.4.0
-  declared mcpclient as `api` to get them. They now live in `com.lantz:mcp-api` (`com.lantz.mcp.api`);
+  library (packages `net.blantz.mcpserver` / `net.blantz.mcpserver.pojo`), and mcpserver ≥ 1.4.0
+  declared mcpclient as `api` to get them. They now live in `net.blantz:mcp-api` (`net.blantz.mcp.api`);
   since mcpserver 2.0.0 the two libraries no longer depend on each other.

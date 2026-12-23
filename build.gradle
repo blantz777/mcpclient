@@ -59,7 +59,7 @@ tasks.withType(JavaCompile).configureEach {
             disable('NullAway')
         } else {
             error('NullAway')
-            option('NullAway:AnnotatedPackages', 'com.lantz')
+            option('NullAway:AnnotatedPackages', 'net.blantz')
         }
     }
 }
@@ -102,7 +102,7 @@ pmd {
 tasks.named('pmdTest') { enabled = false }
 tasks.named('pmdMain') { mustRunAfter test }
 
-group = 'com.lantz'
+group = 'net.blantz'
 version = '2.0.1-SNAPSHOT'
 
 java {
@@ -117,7 +117,7 @@ java {
 
 repositories {
     maven {
-        // com.lantz:* snapshots: the ai organization's Maven registry on Forgejo (plain HTTP, LAN).
+        // net.blantz:* snapshots: the ai organization's Maven registry on Forgejo (plain HTTP, LAN).
         // Credentials in ~/.gradle/gradle.properties: forgejoMavenUser, forgejoMavenToken.
         name = 'forgejo'
         url = 'http://synology.blantz.net:3000/api/packages/ai/maven'
@@ -126,12 +126,12 @@ repositories {
             username = providers.gradleProperty('forgejoMavenUser').orNull
             password = providers.gradleProperty('forgejoMavenToken').orNull
         }
-        content { includeGroup 'com.lantz' }
+        content { includeGroup 'net.blantz' }
     }
     mavenCentral()
 }
 
-// com.lantz:* are snapshots: check the registry on every build instead of caching for 24 h.
+// net.blantz:* are snapshots: check the registry on every build instead of caching for 24 h.
 configurations.configureEach {
     resolutionStrategy.cacheChangingModulesFor 0, 'seconds'
 }
@@ -159,7 +159,7 @@ dependencies {
     api "com.fasterxml.jackson.core:jackson-databind:${jacksonVersion}"
 
     // Tool model shared with mcpserver (ToolDefinition, ToolParameter, ToolExecutor, ToolErrors)
-    api 'com.lantz:mcp-api:1.0.1-SNAPSHOT'
+    api 'net.blantz:mcp-api:1.0.1-SNAPSHOT'
 
     // LangChain4j MCP client — core of this library
     api "dev.langchain4j:langchain4j-mcp:${langchain4jVersion}"
@@ -218,7 +218,7 @@ clean.doLast { delete layout.projectDirectory.dir('javadoc') }
 publishing {
     publications {
         maven(MavenPublication) {
-            groupId    = 'com.lantz'
+            groupId    = 'net.blantz'
             artifactId = 'mcpclient'
             from components.java
 
@@ -231,7 +231,7 @@ publishing {
     }
     repositories {
         maven {
-            // com.lantz:* snapshots: the ai organization's Maven registry on Forgejo (plain HTTP, LAN).
+            // net.blantz:* snapshots: the ai organization's Maven registry on Forgejo (plain HTTP, LAN).
             // Credentials in ~/.gradle/gradle.properties: forgejoMavenUser, forgejoMavenToken.
             name = 'forgejo'
             url = 'http://synology.blantz.net:3000/api/packages/ai/maven'
@@ -240,7 +240,7 @@ publishing {
                 username = providers.gradleProperty('forgejoMavenUser').orNull
                 password = providers.gradleProperty('forgejoMavenToken').orNull
             }
-            content { includeGroup 'com.lantz' }
+            content { includeGroup 'net.blantz' }
         }
     }
 }
@@ -252,7 +252,7 @@ publishing {
 pitest {
     pitestVersion = '1.30.2'
     junit5PluginVersion = '1.2.3'
-    targetClasses = ['com.lantz.*']
+    targetClasses = ['net.blantz.*']
     excludedTestClasses = ['*LiveTest']
     // PIT's default logging packages, plus java.io.File: its only call here is extractJar's
     // deleteOnExit(), which acts at JVM exit, so no unit test can see it.

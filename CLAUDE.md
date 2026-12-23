@@ -15,13 +15,13 @@ application.
 
 Inside the cluster, build through the composite build: `cd ~/git/ai/cluster-build && ./check-all.sh
 mcpclient` checks this library and Ai-router (its only consumer) against source. A standalone
-build resolves `com.lantz:mcp-api` from the Forgejo Maven registry declared in `build.gradle`
+build resolves `net.blantz:mcp-api` from the Forgejo Maven registry declared in `build.gradle`
 (credentials `forgejoMavenUser` / `forgejoMavenToken` in `~/.gradle/gradle.properties`).
 
 The `check` task fails the build unless **LINE ≥ 0.95 AND BRANCH ≥ 0.95** (enforced by
 `jacocoTestCoverageVerification` in `build.gradle`).
 
-Artifact coordinates: **`com.lantz:mcpclient:2.0.1-SNAPSHOT`**
+Artifact coordinates: **`net.blantz:mcpclient:2.0.1-SNAPSHOT`**
 
 Javadoc is automatically expanded to `javadoc/` after every build.
 
@@ -38,8 +38,8 @@ Javadoc is automatically expanded to `javadoc/` after every build.
   `langchain4j-bom:1.24.1` import resolves `langchain4j-mcp` to `1.24.1-beta34` internally
   (`langchain4j.beta.version` in the BOM's own POM), so this project's directly-pinned
   `langchain4jVersion` must track that beta suffix, not the bom version, when upgrading.
-- **`api 'com.lantz:mcp-api:1.0.1-SNAPSHOT'`** — the shared tool model (`ToolDefinition`,
-  `ToolParameter`, `ToolExecutor`, `ToolErrors`, package `com.lantz.mcp.api`) lives in the
+- **`api 'net.blantz:mcp-api:1.0.1-SNAPSHOT'`** — the shared tool model (`ToolDefinition`,
+  `ToolParameter`, `ToolExecutor`, `ToolErrors`, package `net.blantz.mcp.api`) lives in the
   framework-free `mcp-api` library and is re-exported as `api`. mcpclient and mcpserver are
   independent of each other; both depend on mcp-api, so a consumer using both gets one copy of
   the types.
@@ -48,7 +48,7 @@ Javadoc is automatically expanded to `javadoc/` after every build.
 
 ```
 src/main/java/
-└── com/lantz/mcpclient/            (ToolDefinition / ToolParameter / ToolExecutor come from mcp-api)
+└── net/blantz/mcpclient/            (ToolDefinition / ToolParameter / ToolExecutor come from mcp-api)
     ├── McpClientSupport.java       One connection to one MCP server (stdio or HTTP transport)
     │                               forStdio() / forHttp(name, baseUrl, timeout, headers) factories
     │                               buildToolDefinitions() — calls listTools(), converts to ToolDefinition
@@ -134,7 +134,7 @@ names are built from common words (git-agent's `create_app`, `review_file`, `gen
 ## MCP protocol version compatibility
 
 The servers this library talks to in the cluster (`mcpsample`, `git-agent`, Ai-router — anything
-built on `com.lantz:mcpserver`) run on the official MCP Java SDK and negotiate 2025-03-26,
+built on `net.blantz:mcpserver`) run on the official MCP Java SDK and negotiate 2025-03-26,
 2025-06-18 and 2025-11-25 over HTTP (stdio additionally 2024-11-05); see `mcpserver`'s CLAUDE.md.
 
 `DefaultMcpClient` (langchain4j-mcp) defaults to a "modern-first" auto-detect: it probes with a
@@ -160,7 +160,7 @@ src/main/resources/
 ```
 
 Each JAR must be a runnable Spring Boot application implementing `McpToolProvider` and
-using `spring.main.web-application-type=none` (i.e. built with `com.lantz:mcpserver`
+using `spring.main.web-application-type=none` (i.e. built with `net.blantz:mcpserver`
 and the stdio transport). The registry derives a display name by stripping the version
 suffix: `weather-server-1.0.0.jar` → `weather-server`.
 
@@ -219,7 +219,7 @@ mcp.http.servers[1].headers[0]=X-API-Key: my-secret-key
 
 ## Rebuilding after changes
 
-Ai-router (`com.lantz:mcpclient:2.0.1-SNAPSHOT`) is the only consumer. After a change, run
+Ai-router (`net.blantz:mcpclient:2.0.1-SNAPSHOT`) is the only consumer. After a change, run
 `cd ~/git/ai/cluster-build && ./check-all.sh mcpclient`: the composite build substitutes this
 library's source into Ai-router, so nothing needs publishing first. A standalone
 Ai-router build gets the snapshot CI publishes to the Forgejo Maven registry after a passing push

@@ -1,7 +1,7 @@
 # mcpclient — MCP Client Library
 
 Reusable Spring Boot library for connecting to external MCP (Model Context Protocol) servers
-as a **client**. Where `com.lantz:mcpserver` makes your application *serve* tools to an MCP
+as a **client**. Where `net.blantz:mcpserver` makes your application *serve* tools to an MCP
 host such as Claude Code, this library makes your application *consume* tools from external
 MCP servers — discovering them at startup, calling them at runtime, and exposing them as
 `ToolDefinition` instances that any `McpToolProvider` implementation can include in its
@@ -18,7 +18,7 @@ shutdown — leaving the consuming application to only care about the resulting
 ## Artifact coordinates
 
 ```
-com.lantz:mcpclient:2.0.1-SNAPSHOT
+net.blantz:mcpclient:2.0.1-SNAPSHOT
 ```
 
 ## Build & publish
@@ -44,8 +44,8 @@ Javadoc is automatically expanded to `javadoc/` at the project root after every 
 - **`api` LangChain4j MCP** — `langchain4j-mcp:1.24.1-beta34` is declared `api` because
   `McpClientSupport` wraps `McpClient` and exposes its results; consumers share the same
   LangChain4j types without needing a separate declaration.
-- **`api 'com.lantz:mcp-api:1.0.1-SNAPSHOT'`** — the shared tool model (`ToolDefinition`,
-  `ToolParameter`, `ToolExecutor`, `ToolErrors`, package `com.lantz.mcp.api`) comes from the
+- **`api 'net.blantz:mcp-api:1.0.1-SNAPSHOT'`** — the shared tool model (`ToolDefinition`,
+  `ToolParameter`, `ToolExecutor`, `ToolErrors`, package `net.blantz.mcp.api`) comes from the
   framework-free `mcp-api` library. mcpclient and mcpserver do not depend on each other; both
   depend on mcp-api, so an application using both gets one copy of the types.
 
@@ -53,7 +53,7 @@ Javadoc is automatically expanded to `javadoc/` at the project root after every 
 
 ```
 src/main/java/
-└── com/lantz/mcpclient/            (ToolDefinition / ToolParameter / ToolExecutor come from mcp-api)
+└── net/blantz/mcpclient/            (ToolDefinition / ToolParameter / ToolExecutor come from mcp-api)
     ├── McpClientSupport.java       Connects to one MCP server (stdio or HTTP); calls listTools()
     │                               and executeAsContent(). Wraps a LangChain4j DefaultMcpClient
     │                               over StdioMcpTransport or StreamableHttpMcpTransport; rebuilds a
@@ -87,13 +87,13 @@ repositories {
             username = providers.gradleProperty('forgejoMavenUser').orNull
             password = providers.gradleProperty('forgejoMavenToken').orNull
         }
-        content { includeGroup 'com.lantz' }
+        content { includeGroup 'net.blantz' }
     }
     mavenCentral()
 }
 
 dependencies {
-    implementation 'com.lantz:mcpclient:2.0.1-SNAPSHOT'
+    implementation 'net.blantz:mcpclient:2.0.1-SNAPSHOT'
 }
 ```
 
@@ -186,12 +186,12 @@ external ones:
 
 ```groovy
 dependencies {
-    implementation 'com.lantz:mcpserver:2.1.1-SNAPSHOT'
-    implementation 'com.lantz:mcpclient:2.0.1-SNAPSHOT'
+    implementation 'net.blantz:mcpserver:2.1.1-SNAPSHOT'
+    implementation 'net.blantz:mcpclient:2.0.1-SNAPSHOT'
 }
 ```
 
-Both use the same `com.lantz.mcp.api` types (`ToolDefinition`, `ToolParameter`, `ToolExecutor`)
+Both use the same `net.blantz.mcp.api` types (`ToolDefinition`, `ToolParameter`, `ToolExecutor`)
 from mcp-api, so there is no type mismatch when mixing tools from `ExternalMcpRegistry` with
 internally defined tools.
 
@@ -251,7 +251,7 @@ mcpclient
           │  calls listTools() → converts ToolSpecification → ToolDefinition
           └─ calls executeTool() → tools/call → returns ArrayNode content blocks
 
-      ToolDefinition / ToolParameter / ToolExecutor  [com.lantz.mcp.api, from mcp-api]
+      ToolDefinition / ToolParameter / ToolExecutor  [net.blantz.mcp.api, from mcp-api]
           The same types mcpserver uses; both libraries re-export mcp-api as `api`.
 ```
 

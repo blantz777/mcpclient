@@ -14,9 +14,8 @@
  * You should have received a copy of the GNU Lesser General Public License along
  * with this library. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.lantz.mcpclient;
+package net.blantz.mcpclient;
 
-import com.lantz.mcp.api.ToolParameter;
 import dev.langchain4j.agent.tool.ToolSpecification;
 import dev.langchain4j.model.chat.request.json.JsonArraySchema;
 import dev.langchain4j.model.chat.request.json.JsonBooleanSchema;
@@ -29,6 +28,7 @@ import dev.langchain4j.model.chat.request.json.JsonStringSchema;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import net.blantz.mcp.api.ToolParameter;
 import org.jspecify.annotations.Nullable;
 
 /** Converts a remote tool's LangChain4j {@link ToolSpecification} into {@link ToolParameter}s. */

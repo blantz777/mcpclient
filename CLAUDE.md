@@ -38,7 +38,7 @@ Javadoc is automatically expanded to `javadoc/` after every build.
   `langchain4j-bom:1.24.1` import resolves `langchain4j-mcp` to `1.24.1-beta34` internally
   (`langchain4j.beta.version` in the BOM's own POM), so this project's directly-pinned
   `langchain4jVersion` must track that beta suffix, not the bom version, when upgrading.
-- **`api 'net.blantz:mcp-api:1.0.1-SNAPSHOT'`** — the shared tool model (`ToolDefinition`,
+- **`api 'net.blantz:mcp-api:1.0.2'`** — the shared tool model (`ToolDefinition`,
   `ToolParameter`, `ToolExecutor`, `ToolErrors`, package `net.blantz.mcp.api`) lives in the
   framework-free `mcp-api` library and is re-exported as `api`. mcpclient and mcpserver are
   independent of each other; both depend on mcp-api, so a consumer using both gets one copy of

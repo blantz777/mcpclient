@@ -159,7 +159,7 @@ dependencies {
     api "com.fasterxml.jackson.core:jackson-databind:${jacksonVersion}"
 
     // Tool model shared with mcpserver (ToolDefinition, ToolParameter, ToolExecutor, ToolErrors)
-    api 'net.blantz:mcp-api:1.0.1-SNAPSHOT'
+    api 'net.blantz:mcp-api:1.0.2'
 
     // LangChain4j MCP client — core of this library
     api "dev.langchain4j:langchain4j-mcp:${langchain4jVersion}"

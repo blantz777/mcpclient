@@ -44,7 +44,7 @@ Javadoc is automatically expanded to `javadoc/` at the project root after every 
 - **`api` LangChain4j MCP** — `langchain4j-mcp:1.24.1-beta34` is declared `api` because
   `McpClientSupport` wraps `McpClient` and exposes its results; consumers share the same
   LangChain4j types without needing a separate declaration.
-- **`api 'net.blantz:mcp-api:1.0.1-SNAPSHOT'`** — the shared tool model (`ToolDefinition`,
+- **`api 'net.blantz:mcp-api:1.0.2'`** — the shared tool model (`ToolDefinition`,
   `ToolParameter`, `ToolExecutor`, `ToolErrors`, package `net.blantz.mcp.api`) comes from the
   framework-free `mcp-api` library. mcpclient and mcpserver do not depend on each other; both
   depend on mcp-api, so an application using both gets one copy of the types.
@@ -186,7 +186,7 @@ external ones:
 
 ```groovy
 dependencies {
-    implementation 'net.blantz:mcpserver:2.1.1-SNAPSHOT'
+    implementation 'net.blantz:mcpserver:2.1.2'
     implementation 'net.blantz:mcpclient:2.0.1-SNAPSHOT'
 }
 ```
